@@ -54,7 +54,7 @@ class Transmisor(ComponenteEnlace):
             print("Error, no estás conectado.")
             return
         senal = Señal(
-            duracion=1,
+            duracion=0.01,
             potencia=self.__potencia_transmision,
             frecuencia_muestreo=self.__frecuencia_muestreo,
             datos=datos,
