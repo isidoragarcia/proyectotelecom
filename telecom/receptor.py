@@ -1,5 +1,7 @@
 import math
 
+import numpy as np
+
 from telecom.componente import ComponenteEnlace
 
 
@@ -57,3 +59,18 @@ class Receptor(ComponenteEnlace):
             "potencia": senal.potencia,
             "snr_db": snr_db,
         }
+
+    def calcular_espectro(self, muestras, frecuencia_muestreo):
+        """Espectro de magnitud de la señal recibida con la FFT (numpy.fft).
+
+        Recibe el arreglo de muestras y su frecuencia de muestreo [Hz] y
+        devuelve (frecuencias [Hz], magnitud), solo la mitad positiva.
+        Vectorizado: sin ciclos for.
+        """
+        muestras = np.asarray(muestras, dtype=float)
+        n = muestras.size
+        espectro = np.fft.fft(muestras)
+        frecuencias = np.fft.fftfreq(n, d=1.0 / frecuencia_muestreo)
+        magnitud = np.abs(espectro) / n
+        mitad = n // 2
+        return frecuencias[:mitad], magnitud[:mitad]
