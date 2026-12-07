@@ -1,18 +1,23 @@
 """Pruebas del enlace completo. Ejecutar desde la raíz del repo:
 
-    python -m pytest
+python -m pytest
 """
 
 import pytest
 
 from telecom.cola import ColaFIFO
 from telecom.registro import RegistroPaquetes
-from telecom.simulacion import (IP_RECEPTOR, MAC_RECEPTOR, construir_enlace)
+from telecom.simulacion import IP_RECEPTOR, MAC_RECEPTOR, construir_enlace
 
 
 def paquete(**cambios) -> dict:
-    base = {"id": 1, "ip_destino": IP_RECEPTOR, "mac": MAC_RECEPTOR,
-            "ttl": 16, "carga": "dato"}
+    base = {
+        "id": 1,
+        "ip_destino": IP_RECEPTOR,
+        "mac": MAC_RECEPTOR,
+        "ttl": 16,
+        "carga": "dato",
+    }
     base.update(cambios)
     return base
 
@@ -49,7 +54,7 @@ def test_enlace_muy_largo_queda_bajo_el_umbral():
 def test_cola_respeta_orden_fifo_y_capacidad():
     cola = ColaFIFO(capacidad=2)
     assert cola.encolar("a") and cola.encolar("b")
-    assert cola.encolar("c") is False      # llena
+    assert cola.encolar("c") is False  # llena
     assert cola.desencolar() == "a"
     assert cola.desencolar() == "b"
     with pytest.raises(IndexError):

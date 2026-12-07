@@ -22,7 +22,7 @@ from telecom.transmisor import Transmisor
 ANCHO_BANDA_HZ = 8_000.0
 FRECUENCIA_MUESTREO_HZ = 20_000.0
 POTENCIA_TX_W = 1.0
-COEF_AMORTIGUACION = 0.005   # dB/m
+COEF_AMORTIGUACION = 0.005  # dB/m
 TEMPERATURA_K = 290.0
 UMBRAL_DETECCION_W = 1e-12
 DISTANCIA_M = 1_000.0
@@ -37,10 +37,16 @@ def construir_enlace(distancia_m: float = DISTANCIA_M):
 
     Topología:  [TX] -- R1 -- R2 -- R3 -- [RX]
     """
-    transmisor = Transmisor("TX-01", POTENCIA_TX_W, ANCHO_BANDA_HZ,
-                            FRECUENCIA_MUESTREO_HZ)
-    receptor = Receptor("RX-01", ANCHO_BANDA_HZ, FRECUENCIA_MUESTREO_HZ,
-                        UMBRAL_DETECCION_W, MAC_RECEPTOR)
+    transmisor = Transmisor(
+        "TX-01", POTENCIA_TX_W, ANCHO_BANDA_HZ, FRECUENCIA_MUESTREO_HZ
+    )
+    receptor = Receptor(
+        "RX-01",
+        ANCHO_BANDA_HZ,
+        FRECUENCIA_MUESTREO_HZ,
+        UMBRAL_DETECCION_W,
+        MAC_RECEPTOR,
+    )
 
     r1 = Enrutador("R1", "10.0.1.1")
     r2 = Enrutador("R2", "10.0.2.1")
@@ -58,15 +64,19 @@ def construir_enlace(distancia_m: float = DISTANCIA_M):
     r3.agregar_ruta("10.0.3.0/24", "R3")
 
     # Canales fisicos entre cada par (con distancia del tramo)
-    tramo = distancia_m / 4.0   # son cuatro canales: TX-R1, R1-R2, R2-R3 y R3-RX
-    canal_tx_r1 = Canal("C-TX-R1", ANCHO_BANDA_HZ, COEF_AMORTIGUACION,
-                        TEMPERATURA_K, tramo)
-    canal_r1_r2 = Canal("C-R1-R2", ANCHO_BANDA_HZ, COEF_AMORTIGUACION,
-                        TEMPERATURA_K, tramo)
-    canal_r2_r3 = Canal("C-R2-R3", ANCHO_BANDA_HZ, COEF_AMORTIGUACION,
-                        TEMPERATURA_K, tramo)
-    canal_r3_rx = Canal("C-R3-RX", ANCHO_BANDA_HZ, COEF_AMORTIGUACION,
-                        TEMPERATURA_K, tramo)
+    tramo = distancia_m / 4.0  # son cuatro canales: TX-R1, R1-R2, R2-R3 y R3-RX
+    canal_tx_r1 = Canal(
+        "C-TX-R1", ANCHO_BANDA_HZ, COEF_AMORTIGUACION, TEMPERATURA_K, tramo
+    )
+    canal_r1_r2 = Canal(
+        "C-R1-R2", ANCHO_BANDA_HZ, COEF_AMORTIGUACION, TEMPERATURA_K, tramo
+    )
+    canal_r2_r3 = Canal(
+        "C-R2-R3", ANCHO_BANDA_HZ, COEF_AMORTIGUACION, TEMPERATURA_K, tramo
+    )
+    canal_r3_rx = Canal(
+        "C-R3-RX", ANCHO_BANDA_HZ, COEF_AMORTIGUACION, TEMPERATURA_K, tramo
+    )
 
     # Conectar TX -> R1 y R3 -> RX (los enrutadores entre sí)
     transmisor.conectar(canal_tx_r1, r1)
@@ -80,30 +90,48 @@ def construir_enlace(distancia_m: float = DISTANCIA_M):
 def generar_trafico(cantidad: int, semilla: int):
     """Genera paquetes con ids crecientes y algunos defectuosos."""
     rng = np.random.default_rng(semilla)
-    tipos = rng.choice(["ok", "sin_ruta", "ttl", "mac"], size=cantidad,
-                       p=[0.85, 0.05, 0.05, 0.05])
+    tipos = rng.choice(
+        ["ok", "sin_ruta", "ttl", "mac"], size=cantidad, p=[0.85, 0.05, 0.05, 0.05]
+    )
     paquetes = []
     for i, tipo in enumerate(tipos, start=1):
         ip_destino = "10.0.9.7" if tipo == "sin_ruta" else IP_RECEPTOR
         mac = "de:ad:be:ef:00:00" if tipo == "mac" else MAC_RECEPTOR
         ttl = 2 if tipo == "ttl" else 16
-        paquetes.append({
-            "id": i, "ip_origen": IP_TRANSMISOR,
-            "ip_destino": ip_destino, "mac": mac,
-            "ttl": ttl, "carga": f"dato-{i}",
-        })
+        paquetes.append(
+            {
+                "id": i,
+                "ip_origen": IP_TRANSMISOR,
+                "ip_destino": ip_destino,
+                "mac": mac,
+                "ttl": ttl,
+                "carga": f"dato-{i}",
+            }
+        )
     return paquetes
 
 
 def ejecutar() -> None:
     """Ejecuta la simulación completa y muestra el reporte por consola."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--distancia", type=float, default=DISTANCIA_M,
-                        help="Largo total del enlace [m] (defecto: 1000)")
-    parser.add_argument("--paquetes", type=int, default=500,
-                        help="Cantidad de paquetes a enviar (defecto: 500)")
-    parser.add_argument("--semilla", type=int, default=42,
-                        help="Semilla aleatoria para reproducibilidad")
+    parser.add_argument(
+        "--distancia",
+        type=float,
+        default=DISTANCIA_M,
+        help="Largo total del enlace [m] (defecto: 1000)",
+    )
+    parser.add_argument(
+        "--paquetes",
+        type=int,
+        default=500,
+        help="Cantidad de paquetes a enviar (defecto: 500)",
+    )
+    parser.add_argument(
+        "--semilla",
+        type=int,
+        default=42,
+        help="Semilla aleatoria para reproducibilidad",
+    )
     args = parser.parse_args()
 
     transmisor, receptor, enrutadores = construir_enlace(args.distancia)
@@ -128,9 +156,13 @@ def ejecutar() -> None:
     registro = RegistroPaquetes()
     while transmisor.pendientes() > 0:
         paquete, resultado = transmisor.despachar()
-        registro.registrar(paquete["id"], paquete["ip_destino"],
-                           resultado["recibida"], resultado["potencia"],
-                           resultado["motivo"])
+        registro.registrar(
+            paquete["id"],
+            paquete["ip_destino"],
+            resultado["recibida"],
+            resultado["potencia"],
+            resultado["motivo"],
+        )
 
     errores = registro.buscar_errores()
     print(f"Paquetes recibidos   : {len(paquetes) - len(errores)}")
@@ -148,8 +180,10 @@ def ejecutar() -> None:
             print(f"  Paquete #{objetivo}: no existe en el registro")
         else:
             estado = "recibido" if entrada["recibida"] else entrada["motivo"]
-            print(f"  Paquete #{objetivo}: id={entrada['id']} "
-                  f"ip_destino={entrada['ip_destino']} estado={estado}")
+            print(
+                f"  Paquete #{objetivo}: id={entrada['id']} "
+                f"ip_destino={entrada['ip_destino']} estado={estado}"
+            )
 
     print("-" * 62)
     print("Simulación finalizada correctamente.")
