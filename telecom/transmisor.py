@@ -1,5 +1,5 @@
 from telecom.componente import ComponenteEnlace
-from telecom.senal import Señal
+from telecom.senal import Senal
 
 
 class Transmisor(ComponenteEnlace):

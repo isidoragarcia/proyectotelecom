@@ -93,6 +93,33 @@ def generar_trafico(cantidad: int, semilla: int):
         })
     return paquetes
 
+def simular_capa_fisica(distancia_m: float, ruta_salida: str = ".") -> None:
+    """Simula TX -> Canal -> RX y exporta graficos IEEE (vectorizado)."""
+    from telecom.senal import Senal
+    from telecom.visualizacion import grafico_espectro, grafico_senal_tiempo
+
+    senal = Senal(duracion=0.05, potencia=POTENCIA_TX_W,
+                  frecuencia_muestreo=FRECUENCIA_MUESTREO_HZ,
+                  frecuencia_portadora=1000.0)
+
+    receptor = Receptor("RX-01", ANCHO_BANDA_HZ, FRECUENCIA_MUESTREO_HZ,
+                        UMBRAL_DETECCION_W)
+    canal = Canal("C-FISICO", ANCHO_BANDA_HZ, COEF_AMORTIGUACION,
+                  TEMPERATURA_K, distancia_m)
+
+    canal.propagar(senal)
+
+    frecuencias, magnitud = receptor.calcular_espectro(senal)
+    snr = receptor.snr_estimado(senal)
+
+    t = np.arange(senal.datos.size) / senal.frecuencia_muestreo
+    grafico_senal_tiempo(t, senal.datos,
+                         ruta_pdf=f"{ruta_salida}/senal_tiempo.pdf")
+    grafico_espectro(frecuencias, magnitud,
+                     ruta_pdf=f"{ruta_salida}/espectro.pdf")
+
+    print(f"SNR estimado          : {snr:.2f} dB")
+    print("Graficos exportados   : senal_tiempo.pdf, espectro.pdf")
 
 def ejecutar() -> None:
     """Ejecuta la simulación completa y muestra el reporte por consola."""
@@ -134,6 +161,7 @@ def ejecutar() -> None:
                   f"ip_destino={entrada['ip_destino']}")
 
     print("-" * 62)
+    simular_capa_fisica(args.distancia)     
     print("Simulación finalizada correctamente.")
 
 
