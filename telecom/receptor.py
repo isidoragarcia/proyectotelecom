@@ -30,8 +30,8 @@ class Receptor(ComponenteEnlace):
         return self.__frecuencia_muestreo
 
     def procesar(self, senal, ip_destino):
-        resultado = self.evaluar(senal)
-        return resultado
+        self.ultima_senal = senal        # NUEVO
+        return self.evaluar(senal)
 
     def evaluar(self, senal):
         """Decide si la señal se recibe. Devuelve también el motivo del rechazo,
