@@ -20,6 +20,7 @@ class Receptor(ComponenteEnlace):
         self.__direccion_mac = direccion_mac  # None = no se revisa la MAC
         self.umbral_deteccion = umbral_deteccion
         self.canales = {}
+        self.ultima_senal = None  # última señal que llegó (para graficar su espectro)
 
     @property
     def ancho_banda(self):
@@ -30,7 +31,7 @@ class Receptor(ComponenteEnlace):
         return self.__frecuencia_muestreo
 
     def procesar(self, senal, ip_destino):
-        self.ultima_senal = senal        # NUEVO
+        self.ultima_senal = senal
         return self.evaluar(senal)
 
     def evaluar(self, senal):
