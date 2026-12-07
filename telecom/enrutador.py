@@ -17,9 +17,8 @@ class Enrutador(ComponenteEnlace):
         # Diccionario privado: vecino_id -> objeto Canal
         self.__canales = {}
 
-    
     # Acceso controlado al estado privado (encapsulamiento)
-    
+
     def obtener_canal(self, vecino_id: str):
         """Devuelve el canal hacia un vecino, o None si no esta conectado."""
         return self.__canales.get(vecino_id)
@@ -28,9 +27,8 @@ class Enrutador(ComponenteEnlace):
         """Registra un canal hacia un vecino (uso interno entre enrutadores)."""
         self.__canales[vecino_id] = canal
 
-    
     # Tabla de rutas (Hash)
-    
+
     def agregar_ruta(self, destino: str, camino) -> bool:
         """Registra el siguiente salto hacia `destino`.
 
@@ -58,17 +56,15 @@ class Enrutador(ComponenteEnlace):
             raise KeyError(f"{self.id_componente} no tiene ruta hacia {ip_destino}")
         return self.__tabla_ip[ip_destino]
 
-    
     # Topologia y procesamiento
-    
+
     def conectar(self, otro, canal):
         """Conecta este enrutador con `otro` a traves de `canal`."""
         canal.unir(self, otro)
         self.__canales[otro.id_componente] = canal
-        if hasattr(otro, 'registrar_canal'):
+        if hasattr(otro, "registrar_canal"):
             otro.registrar_canal(self.id_componente, canal)
-        self.agregar_ruta(otro.id_componente,
-                          [self.id_componente, otro.id_componente])
+        self.agregar_ruta(otro.id_componente, [self.id_componente, otro.id_componente])
 
     def procesar(self, senal, ip_destino):
         """Procesa una senal: la entrega si es local o la reenvía."""
@@ -81,5 +77,6 @@ class Enrutador(ComponenteEnlace):
         canal = self.obtener_canal(siguiente_salto)
         if canal is None:
             raise KeyError(
-                f"{self.id_componente} no tiene canal hacia {siguiente_salto}")
+                f"{self.id_componente} no tiene canal hacia {siguiente_salto}"
+            )
         return canal.enviar(senal, ip_destino, self)

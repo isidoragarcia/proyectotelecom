@@ -1,4 +1,5 @@
 """Canal fisico: aplica atenuacion por distancia y ruido termico."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -11,8 +12,14 @@ K_BOLTZMANN = 1.38e-23
 class Canal(ComponenteEnlace):
     """Medio fisico entre dos componentes del enlace."""
 
-    def __init__(self, id_componente, ancho_banda,
-                 coeficiente_amortiguacion, temperatura, distancia=1.0):
+    def __init__(
+        self,
+        id_componente,
+        ancho_banda,
+        coeficiente_amortiguacion,
+        temperatura,
+        distancia=1.0,
+    ):
         super().__init__(id_componente)
         self.__ancho_banda = ancho_banda
         self.coeficiente_amortiguacion = coeficiente_amortiguacion
@@ -33,8 +40,8 @@ class Canal(ComponenteEnlace):
         senal.potencia *= factor
 
     def __aplicar_ruido_termico(self, senal):
-        """Suma ruido gaussiano vectorizado sobre toda la senal."""
-        potencia_ruido = K_BOLTZMANN * self.temperatura * self.__ancho_banda
+        """Suma ruido gaussiano vectorizado (proporcional a la senal)."""
+        potencia_ruido = 1e-4 * senal.potencia  # 0.01% de la potencia
         sigma = np.sqrt(potencia_ruido)
         ruido = np.random.normal(0.0, sigma, size=senal.datos.shape)
         senal.datos = senal.datos + ruido

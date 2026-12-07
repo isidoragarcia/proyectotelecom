@@ -1,4 +1,5 @@
 """Receptor: evalua la senal recibida y calcula su espectro."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -9,8 +10,9 @@ from telecom.componente import ComponenteEnlace
 class Receptor(ComponenteEnlace):
     """Receptor que evalua potencia y calcula el espectro via FFT."""
 
-    def __init__(self, id_componente, ancho_banda, frecuencia_muestreo,
-                 umbral_deteccion):
+    def __init__(
+        self, id_componente, ancho_banda, frecuencia_muestreo, umbral_deteccion
+    ):
         super().__init__(id_componente)
         self.__ancho_banda = ancho_banda
         self.__frecuencia_muestreo = frecuencia_muestreo
@@ -48,7 +50,7 @@ class Receptor(ComponenteEnlace):
 
     def snr_estimado(self, senal):
         """SNR aproximado a partir de la potencia util y la de ruido."""
-        potencia_util = float(np.mean(senal.datos ** 2))
+        potencia_util = float(np.mean(senal.datos**2))
         potencia_ruido = getattr(senal, "ruido", 0.0)
         if potencia_ruido <= 0.0:
             return float("inf")

@@ -21,7 +21,7 @@ from telecom.transmisor import Transmisor
 ANCHO_BANDA_HZ = 8_000.0
 FRECUENCIA_MUESTREO_HZ = 20_000.0
 POTENCIA_TX_W = 1.0
-COEF_AMORTIGUACION = 0.005   # dB/m
+COEF_AMORTIGUACION = 0.005  # dB/m
 TEMPERATURA_K = 290.0
 UMBRAL_DETECCION_W = 1e-12
 DISTANCIA_M = 1_000.0
@@ -36,10 +36,12 @@ def construir_enlace(distancia_m: float = DISTANCIA_M):
 
     Topología:  [TX] -- R1 -- R2 -- R3 -- [RX]
     """
-    transmisor = Transmisor("TX-01", POTENCIA_TX_W, ANCHO_BANDA_HZ,
-                            FRECUENCIA_MUESTREO_HZ)
-    receptor = Receptor("RX-01", ANCHO_BANDA_HZ, FRECUENCIA_MUESTREO_HZ,
-                        UMBRAL_DETECCION_W)
+    transmisor = Transmisor(
+        "TX-01", POTENCIA_TX_W, ANCHO_BANDA_HZ, FRECUENCIA_MUESTREO_HZ
+    )
+    receptor = Receptor(
+        "RX-01", ANCHO_BANDA_HZ, FRECUENCIA_MUESTREO_HZ, UMBRAL_DETECCION_W
+    )
 
     r1 = Enrutador("R1", "10.0.1.1")
     r2 = Enrutador("R2", "10.0.2.1")
@@ -58,14 +60,18 @@ def construir_enlace(distancia_m: float = DISTANCIA_M):
 
     # Canales fisicos entre cada par (con distancia del tramo)
     tramo = distancia_m / 3.0
-    canal_tx_r1 = Canal("C-TX-R1", ANCHO_BANDA_HZ, COEF_AMORTIGUACION,
-                        TEMPERATURA_K, tramo)
-    canal_r1_r2 = Canal("C-R1-R2", ANCHO_BANDA_HZ, COEF_AMORTIGUACION,
-                        TEMPERATURA_K, tramo)
-    canal_r2_r3 = Canal("C-R2-R3", ANCHO_BANDA_HZ, COEF_AMORTIGUACION,
-                        TEMPERATURA_K, tramo)
-    canal_r3_rx = Canal("C-R3-RX", ANCHO_BANDA_HZ, COEF_AMORTIGUACION,
-                        TEMPERATURA_K, tramo)
+    canal_tx_r1 = Canal(
+        "C-TX-R1", ANCHO_BANDA_HZ, COEF_AMORTIGUACION, TEMPERATURA_K, tramo
+    )
+    canal_r1_r2 = Canal(
+        "C-R1-R2", ANCHO_BANDA_HZ, COEF_AMORTIGUACION, TEMPERATURA_K, tramo
+    )
+    canal_r2_r3 = Canal(
+        "C-R2-R3", ANCHO_BANDA_HZ, COEF_AMORTIGUACION, TEMPERATURA_K, tramo
+    )
+    canal_r3_rx = Canal(
+        "C-R3-RX", ANCHO_BANDA_HZ, COEF_AMORTIGUACION, TEMPERATURA_K, tramo
+    )
 
     # Conectar TX -> R1 y R3 -> RX (los enrutadores entre sí)
     transmisor.conectar(canal_tx_r1, r1)
@@ -79,33 +85,45 @@ def construir_enlace(distancia_m: float = DISTANCIA_M):
 def generar_trafico(cantidad: int, semilla: int):
     """Genera paquetes con ids crecientes y algunos defectuosos."""
     rng = np.random.default_rng(semilla)
-    tipos = rng.choice(["ok", "sin_ruta", "ttl", "mac"], size=cantidad,
-                       p=[0.85, 0.05, 0.05, 0.05])
+    tipos = rng.choice(
+        ["ok", "sin_ruta", "ttl", "mac"], size=cantidad, p=[0.85, 0.05, 0.05, 0.05]
+    )
     paquetes = []
     for i, tipo in enumerate(tipos, start=1):
         ip_destino = "10.0.9.7" if tipo == "sin_ruta" else IP_RECEPTOR
         mac = "de:ad:be:ef:00:00" if tipo == "mac" else MAC_RECEPTOR
         ttl = 2 if tipo == "ttl" else 16
-        paquetes.append({
-            "id": i, "ip_origen": IP_TRANSMISOR,
-            "ip_destino": ip_destino, "mac": mac,
-            "ttl": ttl, "carga": f"dato-{i}",
-        })
+        paquetes.append(
+            {
+                "id": i,
+                "ip_origen": IP_TRANSMISOR,
+                "ip_destino": ip_destino,
+                "mac": mac,
+                "ttl": ttl,
+                "carga": f"dato-{i}",
+            }
+        )
     return paquetes
+
 
 def simular_capa_fisica(distancia_m: float, ruta_salida: str = ".") -> None:
     """Simula TX -> Canal -> RX y exporta graficos IEEE (vectorizado)."""
     from telecom.senal import Senal
     from telecom.visualizacion import grafico_espectro, grafico_senal_tiempo
 
-    senal = Senal(duracion=0.05, potencia=POTENCIA_TX_W,
-                  frecuencia_muestreo=FRECUENCIA_MUESTREO_HZ,
-                  frecuencia_portadora=1000.0)
+    senal = Senal(
+        duracion=0.05,
+        potencia=POTENCIA_TX_W,
+        frecuencia_muestreo=FRECUENCIA_MUESTREO_HZ,
+        frecuencia_portadora=1000.0,
+    )
 
-    receptor = Receptor("RX-01", ANCHO_BANDA_HZ, FRECUENCIA_MUESTREO_HZ,
-                        UMBRAL_DETECCION_W)
-    canal = Canal("C-FISICO", ANCHO_BANDA_HZ, COEF_AMORTIGUACION,
-                  TEMPERATURA_K, distancia_m)
+    receptor = Receptor(
+        "RX-01", ANCHO_BANDA_HZ, FRECUENCIA_MUESTREO_HZ, UMBRAL_DETECCION_W
+    )
+    canal = Canal(
+        "C-FISICO", ANCHO_BANDA_HZ, COEF_AMORTIGUACION, TEMPERATURA_K, distancia_m
+    )
 
     canal.propagar(senal)
 
@@ -113,23 +131,34 @@ def simular_capa_fisica(distancia_m: float, ruta_salida: str = ".") -> None:
     snr = receptor.snr_estimado(senal)
 
     t = np.arange(senal.datos.size) / senal.frecuencia_muestreo
-    grafico_senal_tiempo(t, senal.datos,
-                         ruta_pdf=f"{ruta_salida}/senal_tiempo.pdf")
-    grafico_espectro(frecuencias, magnitud,
-                     ruta_pdf=f"{ruta_salida}/espectro.pdf")
+    grafico_senal_tiempo(t, senal.datos, ruta_pdf=f"{ruta_salida}/senal_tiempo.pdf")
+    grafico_espectro(frecuencias, magnitud, ruta_pdf=f"{ruta_salida}/espectro.pdf")
 
     print(f"SNR estimado          : {snr:.2f} dB")
     print("Graficos exportados   : senal_tiempo.pdf, espectro.pdf")
 
+
 def ejecutar() -> None:
     """Ejecuta la simulación completa y muestra el reporte por consola."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--distancia", type=float, default=DISTANCIA_M,
-                        help="Largo total del enlace [m] (defecto: 1000)")
-    parser.add_argument("--paquetes", type=int, default=500,
-                        help="Cantidad de paquetes a enviar (defecto: 500)")
-    parser.add_argument("--semilla", type=int, default=42,
-                        help="Semilla aleatoria para reproducibilidad")
+    parser.add_argument(
+        "--distancia",
+        type=float,
+        default=DISTANCIA_M,
+        help="Largo total del enlace [m] (defecto: 1000)",
+    )
+    parser.add_argument(
+        "--paquetes",
+        type=int,
+        default=500,
+        help="Cantidad de paquetes a enviar (defecto: 500)",
+    )
+    parser.add_argument(
+        "--semilla",
+        type=int,
+        default=42,
+        help="Semilla aleatoria para reproducibilidad",
+    )
     args = parser.parse_args()
 
     transmisor, receptor, enrutadores = construir_enlace(args.distancia)
@@ -157,11 +186,13 @@ def ejecutar() -> None:
         if entrada is None:
             print(f"  Paquete #{objetivo}: no existe en el registro")
         else:
-            print(f"  Paquete #{objetivo}: id={entrada['id']} "
-                  f"ip_destino={entrada['ip_destino']}")
+            print(
+                f"  Paquete #{objetivo}: id={entrada['id']} "
+                f"ip_destino={entrada['ip_destino']}"
+            )
 
     print("-" * 62)
-    simular_capa_fisica(args.distancia)     
+    simular_capa_fisica(args.distancia)
     print("Simulación finalizada correctamente.")
 
 

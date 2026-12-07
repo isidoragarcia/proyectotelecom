@@ -1,4 +1,5 @@
 """Representacion de una senal de telecomunicaciones."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -7,8 +8,14 @@ import numpy as np
 class Senal:
     """Senal discreta muestreada, almacenada como arreglo de NumPy."""
 
-    def __init__(self, duracion, potencia, frecuencia_muestreo, datos=None,
-                 frecuencia_portadora=1000.0):
+    def __init__(
+        self,
+        duracion,
+        potencia,
+        frecuencia_muestreo,
+        datos=None,
+        frecuencia_portadora=1000.0,
+    ):
         self.duracion = duracion
         self.potencia = potencia
         self.frecuencia_muestreo = frecuencia_muestreo
@@ -26,4 +33,4 @@ class Senal:
 
     def potencia_media(self):
         """Potencia media de la senal (vectorizado)."""
-        return float(np.mean(self.datos ** 2))
+        return float(np.mean(self.datos**2))
