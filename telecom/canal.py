@@ -25,16 +25,6 @@ class Canal(ComponenteEnlace):
     def ancho_banda(self):
         return self.__ancho_banda
 
-    def __aplicar_atenuacion(self, senal):
-        perdida_db = self.__coeficiente_amortiguacion * self.__distancia
-        ganancia = 10 ** (-perdida_db / 10)
-        senal.potencia *= ganancia
-        senal.ruido *= ganancia  # el ruido que ya traía la señal se atenúa igual
-
-    def __aplicar_ruido_termico(self, senal):
-        # N = k * T * B, se suma al ruido acumulado en los tramos anteriores
-        senal.ruido += CONSTANTE_BOLTZMANN * self.__temperatura * self.__ancho_banda
-
     def unir(self, a, b):
         self.extremo_a = a
         self.extremo_b = b
