@@ -2,85 +2,76 @@
 
 Proyecto semestral del curso **EL4203 Programación Avanzada**, Departamento de Ingeniería Eléctrica, Universidad de Chile (Primavera 2026).
 
-Simulador en Python, orientado a objetos, que modela el envío de una señal desde un **transmisor** hasta un **receptor**, pasando por **canales** que la atenúan y por **enrutadores** que deciden el siguiente salto a partir de tablas de rutas construidas de forma distribuida.
+Simulador en Python, orientado a objetos, que modela el envío de paquetes desde un **transmisor** hasta un **receptor**, pasando por **canales** que atenúan la señal y le suman ruido térmico, y por **enrutadores** que deciden el siguiente salto. La capa física trabaja sobre señales muestreadas con NumPy, sin ciclos `for`.
 
-> **Estado:** Hito 1 (arquitectura). La implementación de los métodos está en desarrollo, así que algunos archivos de la estructura de abajo todavía no existen.
+Topología simulada: `TX → R1 → R2 → R3 → RX`, con cuatro canales de igual largo.
 
----
+## Componentes (paquete `telecom/`)
 
-## Componentes
-
-| Clase | Rol |
+| Módulo | Contenido |
 |---|---|
-| `ComponenteEnlace` | Clase abstracta base. Guarda el identificador único de cada componente. |
-| `Senal` | Lleva los datos y la IP de destino, junto con su potencia y su frecuencia de muestreo. |
-| `Transmisor` | Genera la señal y la envía por su canal. |
-| `Canal` | Une dos componentes y atenúa la señal según su coeficiente de amortiguación. |
-| `Enrutador` | Mantiene una tabla de rutas y reenvía la señal al siguiente salto. |
-| `Receptor` | Acepta la señal si supera el umbral de detección y si su frecuencia de muestreo coincide con la propia. |
-
-Las tablas de rutas se construyen con una variante de **Bellman–Ford distribuido** (vector de caminos). La métrica es el número de saltos, y se descartan los caminos que formarían bucles.
+| `componente.py` | `ComponenteEnlace`: clase base con el identificador de cada componente. |
+| `senal.py` | `Señal`: potencia, ruido acumulado, datos del paquete y la onda muestreada (arreglo de NumPy). |
+| `transmisor.py` | `Transmisor`: buffer FIFO de paquetes; crea la señal y la envía por su canal. |
+| `canal.py` | `Canal`: atenúa la señal y le suma ruido térmico gaussiano, de forma vectorizada. |
+| `enrutador.py` | `Enrutador`: tabla hash de rutas; descuenta el TTL y reenvía o descarta. |
+| `receptor.py` | `Receptor`: acepta la señal según umbral de potencia, frecuencia de muestreo y MAC. |
+| `cola.py` | `ColaFIFO`: TDA Cola sobre `collections.deque`. |
+| `registro.py` | `RegistroPaquetes`: historial ordenado con búsqueda secuencial y binaria. |
+| `espectro.py` | Espectro de magnitud con `numpy.fft.rfft`. |
+| `visualizacion.py` | Gráficos PDF bajo estándar IEEE. |
+| `modulacion.py` | Modulación BPSK y tasa de error de bits (BER). |
+| `simulacion.py` | Construye el enlace, transmite el tráfico y exporta los resultados. |
 
 ## Estructura del repositorio
 
-Estructura objetivo del proyecto:
-
 ```
 proyectotelecom/
-├── README.md
+├── main.py                  # punto de entrada; parámetros de la demostración
+├── benchmark_busqueda.py    # comparación empírica de búsquedas (Hito 2)
 ├── requirements.txt
-├── .gitignore
-├── src/
-│   ├── componente_enlace.py
-│   ├── senal.py
-│   ├── transmisor.py
-│   ├── canal.py
-│   ├── enrutador.py
-│   ├── receptor.py
-│   └── main.py            # escenario de simulación de ejemplo
-├── tests/                 # pruebas unitarias (pytest)
-└── docs/                  # diagramas UML y de flujo, informes de cada hito
+├── pyproject.toml, .flake8  # configuración de estilo PEP8
+├── telecom/                 # código del simulador
+├── tests/                   # pruebas automáticas (pytest)
+├── resultados/              # gráficos generados (PDF)
+└── docs/                    # informes de cada hito
 ```
 
-## Requisitos
-
-- Python 3.10 o superior
-- Conda (recomendado) o `venv`
-
 ## Instalación
+
+Requiere Python 3.10 o superior.
 
 ```bash
 git clone https://github.com/isidoragarcia/proyectotelecom.git
 cd proyectotelecom
-
-conda create -n progra_avanzada python=3.10 -y
-conda activate progra_avanzada
 pip install -r requirements.txt
 ```
 
 ## Uso
 
 ```bash
-python src/main.py     # ejecuta el escenario de simulación
-pytest                 # ejecuta las pruebas
+python main.py               # ejecuta la simulación y exporta los gráficos
+python -m pytest             # ejecuta las pruebas
+python -m flake8             # revisa el estilo PEP8
+python benchmark_busqueda.py # compara las búsquedas secuencial y binaria
 ```
 
-## Flujo de trabajo con Git
+Los parámetros de la simulación (`DISTANCIA_M`, `CANTIDAD_PAQUETES` y `SEMILLA`) están al inicio de `main.py`. Con la misma semilla se obtienen siempre los mismos resultados.
 
-- `main` contiene siempre una versión estable.
-- Cada funcionalidad se desarrolla en su propia rama (`feature/enrutador`, `feature/receptor`, …).
-- Los cambios entran a `main` mediante *pull requests* revisados por el otro integrante.
-- El código sigue PEP8 e incluye *docstrings* y anotaciones de tipo, indicando las unidades físicas.
+La simulación imprime los paquetes recibidos y los descartados por motivo, audita el registro con búsqueda binaria y exporta en `resultados/`:
+
+- `espectro.pdf`: espectro de la señal recibida (FFT).
+- `ber_bpsk.pdf`: tasa de error de bits de BPSK, simulada y teórica.
 
 ## Hitos
 
-- [x] **Hito 1 – Arquitectura:** diagrama de clases, diagramas de flujo y repositorio.
-- [ ] **Hito 2 – Algoritmia:** implementación, ruido en el canal, buffer FIFO y análisis de complejidad.
-- [ ] **Entrega final:** informe y defensa.
+- [x] **Hito 1 – Arquitectura:** diagrama de clases y repositorio.
+- [x] **Hito 2 – Algoritmia:** tabla hash de rutas, cola FIFO, búsqueda binaria y análisis de complejidad.
+- [x] **Hito 3 – NumPy y gráficos IEEE:** señal vectorizada, FFT, gráficos IEEE, PEP8 y, como innovación, modulación BPSK.
 
 ## Autores
 
 - Isidora García
-- *[Nombre de tu compañero/a]*
+- Alejandro Esté
 
 Profesor de cátedra: Jonas Peñailillo P. · Profesor auxiliar: Lucas Marshall R.
