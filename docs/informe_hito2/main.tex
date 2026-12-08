@@ -8,6 +8,8 @@
 \usepackage{listings}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\newcommand{\sectionbreak}{\clearpage}  % cada sección en página nueva
 
 \lstset{
   language=Python,
@@ -61,24 +63,28 @@
 
 \section{Introducción}
 
-% TODO: actualizar para el Hito 3. Este texto es del Hito 2.
-% Debe presentar los objetivos de este hito: modelar la onda como arreglo
-% de NumPy sin ciclos for, aplicar atenuación y ruido gaussiano de forma
-% vectorizada, obtener su espectro con numpy.fft, exportarlo como gráfico
-% IEEE y cumplir PEP8 sin dependencias rotas.
 El proyecto simula el envío de paquetes desde un transmisor hasta un receptor a
 través de canales que atenúan la señal y le agregan ruido térmico, y de
 enrutadores que deciden el siguiente salto. En el Hito 1 se definió la
-arquitectura orientada a objetos. En este hito se implementan las estructuras
-de datos y los algoritmos que hacen funcionar el enlace, y se analiza su
-complejidad:
+arquitectura orientada a objetos y en el Hito 2 se implementaron las
+estructuras de datos y algoritmos del enlace. Hasta ese punto la señal se
+representaba solo con números escalares (potencia y ruido).
+
+En este hito el procesamiento de la capa física pasa a operar sobre arreglos
+de NumPy, sin ciclos \texttt{for}. Los objetivos son:
 
 \begin{itemize}
-  \item una \textbf{tabla hash} en cada enrutador para resolver el siguiente salto;
-  \item una \textbf{cola FIFO} como buffer de salida del transmisor;
-  \item \textbf{búsqueda binaria}, iterativa y recursiva, sobre el registro de
-        paquetes, comparada con la búsqueda secuencial.
+  \item modelar la onda transmitida como un arreglo unidimensional de NumPy;
+  \item aplicar la atenuación por distancia y el ruido gaussiano sobre el
+        arreglo completo;
+  \item extraer el espectro de la señal recibida con \texttt{numpy.fft};
+  \item exportar el espectro como gráfico vectorial bajo estándar IEEE;
+  \item mantener el código conforme a PEP8 y ejecutable sin dependencias
+        rotas.
 \end{itemize}
+
+Como aporte adicional se implementó una modulación digital BPSK y se midió su
+tasa de error de bits frente a la curva teórica (Sección~\ref{sec:innovacion}).
 
 \section{Arquitectura del sistema}
 
@@ -95,34 +101,41 @@ secuencial. El análisis completo está en el informe del Hito 2.
 
 \subsection{Cambios en este hito}
 
-% TODO: actualizar la tabla. Señal ahora guarda además las muestras de la
-% onda (arreglo de NumPy) y la frecuencia portadora; Canal recibe un
-% generador aleatorio con semilla. Agregar los módulos nuevos:
-% espectro.py (FFT) y visualizacion.py (gráficos IEEE).
-El código está en el paquete \texttt{telecom}, con una clase por módulo
-(Tabla~\ref{tab:clases}). La topología simulada es una cadena
+El código está en el paquete \texttt{telecom} (Tabla~\ref{tab:clases}). La
+topología simulada es una cadena
 \[
 \text{TX} \;\longrightarrow\; R_1 \;\longrightarrow\; R_2 \;\longrightarrow\; R_3 \;\longrightarrow\; \text{RX},
 \]
 con cuatro canales de igual largo. Los atributos de estado son privados y se
 accede a ellos mediante propiedades o métodos públicos.
 
+En este hito, \texttt{Señal} guarda además las muestras de la onda como
+arreglo de NumPy; \texttt{Canal} aplica la atenuación y el ruido a ese arreglo
+usando un generador aleatorio con semilla; y \texttt{Receptor} conserva la
+última señal recibida para analizar su espectro. Se agregaron los módulos
+\texttt{espectro}, \texttt{visualizacion} y \texttt{modulacion}.
+
 \begin{table}[h]
 \centering
-\caption{Clases del paquete \texttt{telecom}.}
+\caption{Clases y módulos del paquete \texttt{telecom}.}
 \label{tab:clases}
 \begin{tabular}{lp{10.5cm}}
 \toprule
-Clase & Rol \\
+Clase o módulo & Rol \\
 \midrule
 \texttt{ComponenteEnlace} & Clase base: identificador y estado de cada componente. \\
-\texttt{Señal} & Potencia [W], ruido acumulado [W], frecuencia de muestreo [Hz] y datos del paquete. \\
+\texttt{Señal} & Potencia [W], ruido acumulado [W], frecuencia de muestreo y portadora [Hz], datos del paquete y muestras de la onda (arreglo de NumPy). \\
 \texttt{Transmisor} & Genera la señal. Mantiene un buffer de salida (\texttt{ColaFIFO}). \\
-\texttt{Canal} & Une dos componentes; atenúa la señal y suma ruido térmico. \\
+\texttt{Canal} & Une dos componentes; atenúa la señal y suma ruido térmico gaussiano, de forma vectorizada. \\
 \texttt{Enrutador} & Tabla hash de rutas; descuenta el TTL y reenvía o descarta. \\
-\texttt{Receptor} & Acepta la señal según umbral de potencia, frecuencia de muestreo y dirección MAC. \\
+\texttt{Receptor} & Acepta la señal según umbral de potencia, frecuencia de muestreo y dirección MAC; guarda la última señal y calcula su espectro. \\
 \texttt{ColaFIFO} & TDA Cola sobre \texttt{collections.deque}. \\
 \texttt{RegistroPaquetes} & Historial ordenado por identificador, con búsqueda secuencial y binaria. \\
+\midrule
+\texttt{espectro} & Espectro de magnitud con \texttt{numpy.fft.rfft}. \\
+\texttt{visualizacion} & Gráficos PDF bajo estándar IEEE. \\
+\texttt{modulacion} & Modulación BPSK y tasa de error de bits (innovación). \\
+\texttt{simulacion} & Construye el enlace, transmite el tráfico y exporta los resultados. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -131,17 +144,32 @@ Clase & Rol \\
 
 \subsection{La onda como arreglo de NumPy}
 
-% TODO: explicar cómo Señal genera la onda con np.arange y np.sin, sin
-% ciclos for: frecuencia de muestreo (20 kHz), portadora (1 kHz),
-% duración (0,01 s, 200 muestras) y amplitud A = sqrt(2P) para que la
-% potencia media sea P.
+Al crearse, cada \texttt{Señal} genera su onda como una portadora senoidal
+muestreada. Con frecuencia de muestreo $f_s$, frecuencia portadora $f_c$ y
+duración $T_d$, se toman $N = f_s\,T_d$ muestras en los instantes
+$t_n = n/f_s$:
+\begin{equation}
+x[n] = A \sin\!\left(2\pi f_c\, t_n\right), \qquad n = 0, 1, \dots, N-1 .
+\end{equation}
+La potencia media de una senoide de amplitud $A$ es $A^2/2$, por lo que se usa
+$A = \sqrt{2P}$ para que la onda tenga la potencia de transmisión $P$. Todos
+los instantes se calculan a la vez con \texttt{np.arange} y el seno se evalúa
+sobre el arreglo completo:
+
+\begin{lstlisting}
+def __generar_onda(self):
+    n = int(self.duracion * self.frecuencia_muestreo)
+    t = np.arange(n) / self.frecuencia_muestreo
+    amplitud = np.sqrt(2 * self.potencia)
+    return amplitud * np.sin(2 * np.pi * self.frecuencia_portadora * t)
+\end{lstlisting}
+
+Con los parámetros base ($f_s = 20$~kHz, $f_c = 1$~kHz, $T_d = 10$~ms y
+$P = 1$~W) cada paquete lleva una onda de 200 muestras y amplitud
+$\sqrt{2} \approx 1{,}414$~V.
 
 \subsection{Atenuación y ruido en el canal}
 
-% TODO: explicar cómo se aplican al arreglo completo: la atenuación
-% multiplica las muestras por sqrt(g) (g es ganancia de potencia; la
-% amplitud se escala por su raíz) y el ruido térmico suma un arreglo
-% gaussiano de varianza kTB generado con un rng con semilla.
 \paragraph{Modelo físico del canal.} Un canal de largo $d$ [m] y coeficiente de
 amortiguación $\alpha$ [dB/m] aplica la ganancia $g = 10^{-\alpha d/10}$ a la
 potencia de la señal y al ruido que esta ya traía, y luego suma su propio ruido
@@ -154,47 +182,123 @@ donde $k = 1{,}380649\times10^{-23}$~J/K, $T$ es la temperatura [K] y $B$ el
 ancho de banda [Hz]. El receptor informa la relación señal a ruido
 $\text{SNR} = 10\log_{10}(P/N)$ [dB].
 
+\paragraph{Aplicación sobre el arreglo.} La ganancia $g$ es de potencia; como
+la potencia es proporcional al cuadrado de la amplitud, las muestras se
+multiplican por $\sqrt{g}$. El ruido térmico se modela como ruido blanco
+gaussiano de varianza $kTB$, con una muestra de ruido independiente por cada
+muestra de la señal. Ambas operaciones actúan sobre el arreglo completo:
+
+\begin{lstlisting}
+senal.muestras = senal.muestras * np.sqrt(ganancia)
+ruido = self.__rng.normal(0.0, np.sqrt(potencia_ruido), senal.muestras.size)
+senal.muestras = senal.muestras + ruido
+\end{lstlisting}
+
+El generador \texttt{rng} se crea una sola vez con la semilla de la simulación
+y lo comparten los cuatro canales. Así cada tramo suma un ruido distinto, pero
+la misma semilla reproduce exactamente la misma simulación.
+
 \section{Análisis espectral (FFT)}
 
-% TODO (Alejandro): explicar telecom/espectro.py: calcular_espectro usa
-% numpy.fft.rfft y rfftfreq sobre las muestras recibidas y normaliza la
-% magnitud por el número de muestras. Mencionar que la simulación toma la
-% última señal que llegó al receptor (Receptor.ultima_senal).
+El espectro de la señal recibida se obtiene con la Transformada Rápida de
+Fourier (FFT) de \texttt{numpy.fft}, en el módulo \texttt{telecom/espectro.py}.
+Como la señal es real, su espectro es simétrico y basta la mitad de
+frecuencias positivas, que es lo que calcula \texttt{rfft}:
+
+\begin{lstlisting}
+def calcular_espectro(senal, frecuencia_muestreo):
+    senal = np.asarray(senal, dtype=float)
+    n = senal.size
+    frecuencias = np.fft.rfftfreq(n, d=1.0 / frecuencia_muestreo)
+    magnitud = np.abs(np.fft.rfft(senal)) / n
+    return frecuencias, magnitud
+\end{lstlisting}
+
+Para $N$ muestras, \texttt{rfft} entrega $N/2 + 1$ componentes entre 0 y la
+frecuencia de Nyquist $f_s/2$, separadas por la resolución
+$\Delta f = f_s/N$. Con 200 muestras a 20~kHz se obtienen 101 componentes
+entre 0 y 10~kHz, con $\Delta f = 100$~Hz. La magnitud se normaliza por $N$:
+una senoide de amplitud $A$ aparece como un pico de altura $A/2$ en su
+frecuencia. La FFT cuesta $O(N \log N)$, frente a $O(N^2)$ de evaluar la
+transformada discreta directamente.
+
+Durante la simulación, el atributo \texttt{ultima\_senal} del receptor guarda
+la última señal que le llega. Al terminar el tráfico, la función
+\texttt{exportar\_espectro} de \texttt{simulacion.py} calcula su espectro y lo
+exporta a \texttt{resultados/espectro.pdf}.
 
 \section{Visualización bajo estándar IEEE}
 
-% TODO (Alejandro): explicar telecom/visualizacion.py: PDF vectorial, con
-% grilla, ejes rotulados (Magnitud [V] vs Frecuencia [Hz]), sin título
-% superior y con caption inferior; se guarda en resultados/ y sin fecha
-% de creación para que sea reproducible.
+Los gráficos se generan con Matplotlib en \texttt{telecom/visualizacion.py} y
+cumplen el formato pedido:
+
+\begin{itemize}
+  \item se exportan como PDF vectorial, que no pierde calidad al ampliarse;
+  \item tienen grilla y ejes rotulados con sus unidades, por ejemplo
+        Magnitud~[V] versus Frecuencia~[Hz];
+  \item no tienen título superior: cada figura se describe con un
+        \textit{caption} inferior.
+\end{itemize}
+
+Para no repetir código, el formato común (grilla, leyenda, caption, creación
+de la carpeta y guardado) está en una sola función auxiliar,
+\texttt{\_exportar\_ieee}, que usan todos los gráficos. Los archivos se guardan
+en la carpeta \texttt{resultados/} y sin fecha de creación, mediante la
+opción \texttt{metadata} de \texttt{savefig}, de modo que con la misma semilla
+se obtiene exactamente el mismo archivo. El módulo ofrece gráficos del
+espectro, de la señal en el tiempo, de la SNR en función de la distancia y de
+la tasa de error de bits.
 
 \section{Calidad de software}
 
 \subsection{Estilo PEP8}
 
-% TODO: el código se formatea con black (líneas de 79 caracteres, según
-% pyproject.toml) y se revisa con flake8 (.flake8): python -m flake8 no
-% reporta errores.
+El código se formatea con \texttt{black}, configurado en
+\texttt{pyproject.toml} con el largo máximo de línea de PEP8 (79
+caracteres), y se revisa con \texttt{flake8}, configurado en
+\texttt{.flake8}. El comando \texttt{python -m flake8} no reporta errores en
+ningún archivo del proyecto. Además, los imports siguen el orden de PEP8
+(biblioteca estándar, bibliotecas externas y módulos del proyecto) y los
+nombres usan \texttt{snake\_case} para funciones y variables y
+\texttt{CamelCase} para clases.
 
 \subsection{Dependencias y reproducibilidad}
 
-% TODO: requirements.txt lista numpy, matplotlib, pytest y flake8; se
-% probó en un entorno limpio. Los parámetros de la demostración están en
-% main.py (DISTANCIA_M, CANTIDAD_PAQUETES, SEMILLA) y la misma semilla da
-% los mismos resultados.
+Las dependencias están en \texttt{requirements.txt}: NumPy, SciPy y
+Matplotlib para la ejecución, y pytest y flake8 para las pruebas y la revisión
+de estilo. Para verificar que no haya dependencias rotas, el proyecto se
+instaló en un entorno de Python vacío solo con
+\texttt{pip install -r requirements.txt}; en ese entorno todos los módulos
+compilan, las pruebas pasan y la simulación se ejecuta completa.
+
+Los parámetros de la demostración están como constantes al inicio de
+\texttt{main.py} (\texttt{DISTANCIA\_M}, \texttt{CANTIDAD\_PAQUETES} y
+\texttt{SEMILLA}), de modo que basta con cambiarlas y volver a ejecutar
+\texttt{python main.py}. La semilla fija tanto el tráfico como el ruido de los
+canales, por lo que una misma configuración da siempre los mismos
+resultados.
 
 \subsection{Pruebas}
 
-% TODO: actualizar. Ahora son quince pruebas: las siete de
-% tests/test_enlace.py, dos de la FFT en tests/test_espectro.py y seis
-% de la modulación BPSK en tests/test_modulacion.py.
-El archivo \texttt{tests/test\_enlace.py} contiene siete pruebas automáticas
-(\texttt{python -m pytest}): recepción de un paquete correcto con la potencia
-esperada, los cuatro casos de error (sin ruta, TTL expirado, MAC incorrecta y
-potencia bajo el umbral), el orden y la capacidad de la cola FIFO, y la
-equivalencia de las tres búsquedas. Las siete pasan.
+El proyecto tiene quince pruebas automáticas, que se ejecutan con
+\texttt{python -m pytest} y pasan todas:
+
+\begin{itemize}
+  \item \texttt{tests/test\_enlace.py} (siete): recepción de un paquete
+        correcto con la potencia esperada, los cuatro casos de error (sin
+        ruta, TTL expirado, MAC incorrecta y potencia bajo el umbral), el orden
+        y la capacidad de la cola FIFO, y la equivalencia de las tres
+        búsquedas.
+  \item \texttt{tests/test\_espectro.py} (dos): la FFT detecta la frecuencia
+        de una senoide y da magnitud nula para una señal nula.
+  \item \texttt{tests/test\_modulacion.py} (seis): modulación y demodulación
+        de BPSK, dimensiones del ruido, valor conocido de la BER teórica,
+        coincidencia de la BER simulada con la teórica y su descenso al
+        aumentar $E_b/N_0$.
+\end{itemize}
 
 \section{Innovación: modulación BPSK y tasa de error de bits}
+\label{sec:innovacion}
 
 \subsection{Motivación}
 
@@ -330,60 +434,89 @@ Total & 500 \\
 
 \subsection{Espectro de la señal recibida}
 
-% TODO: incluir resultados/espectro.pdf como figura y comentarla: un solo
-% pico en 1000 Hz con magnitud 0,398 V (amplitud 1,414 V, la mitad en el
-% espectro, por 0,562 de atenuación de amplitud en 5 dB). El ruido térmico
-% no se distingue porque la SNR es muy alta.
+La Figura~\ref{fig:espectro} muestra el espectro de la última señal recibida
+con los parámetros base. Aparece un único pico en 1000~Hz, la frecuencia de
+la portadora, con magnitud 0{,}398~V. El valor coincide con el esperado: la
+onda sale con amplitud $\sqrt{2} \approx 1{,}414$~V, los 5~dB de pérdida
+reducen la amplitud en un factor $10^{-5/20} \approx 0{,}562$, y la FFT
+normalizada muestra la mitad de la amplitud:
+$1{,}414 \times 0{,}562 / 2 \approx 0{,}398$~V.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\linewidth]{figuras/espectro.pdf}
+\caption{Espectro de magnitud de la señal recibida tras atravesar los cuatro
+canales del enlace de 1000~m.}
+\label{fig:espectro}
+\end{figure}
+
+El ruido térmico no se distingue en el gráfico. Su potencia en cada tramo es
+$kTB \approx 3{,}2 \times 10^{-17}$~W, mientras que la señal llega con
+0{,}316~W, una SNR de 155{,}6~dB. El ruido existe en las muestras, pero es
+más de quince órdenes de magnitud menor que la señal. Su efecto se estudia en
+la Sección~\ref{sec:innovacion}, donde se barren niveles de ruido mucho más
+altos.
 
 \section{Flujo de trabajo en Git}
 
-% TODO: actualizar con los PR del Hito 3: #8 (hito2-correcciones a main)
-% y #9 (hito3-isidora a hito3-base), y el trabajo en ramas separadas
-% desde la rama base común hito3-base.
-El desarrollo se hizo con una rama por funcionalidad, integrada a \texttt{main}
-mediante \textit{pull requests}. La Tabla~\ref{tab:git} lista los integrados
-hasta la fecha, todos el 10 de noviembre de 2026.
+El desarrollo se hizo con una rama por funcionalidad, integrada mediante
+\textit{pull requests}. La Tabla~\ref{tab:git} lista los integrados hasta la
+fecha.
 
 \begin{table}[h]
 \centering
-\caption{\textit{Pull requests} integrados a \texttt{main}.}
+\caption{\textit{Pull requests} integrados.}
 \label{tab:git}
-\begin{tabular}{cl}
+\begin{tabular}{cllc}
 \toprule
-PR & Rama \\
+PR & Rama & Destino & Fecha \\
 \midrule
-\#1 & \texttt{feature/hito2-refactor} \\
-\#2 & \texttt{volver-version-original} \\
-\#3 & \texttt{separar-modulos} \\
-\#4 & \texttt{arreglar-componente} \\
-\#5 & \texttt{busqueda-binaria} \\
-\#6, \#7 & \texttt{hito2\_Alejandro\_hashing} \\
+\#1 & \texttt{feature/hito2-refactor} & \texttt{main} & 10-11-2026 \\
+\#2 & \texttt{volver-version-original} & \texttt{main} & 10-11-2026 \\
+\#3 & \texttt{separar-modulos} & \texttt{main} & 10-11-2026 \\
+\#4 & \texttt{arreglar-componente} & \texttt{main} & 10-11-2026 \\
+\#5 & \texttt{busqueda-binaria} & \texttt{main} & 10-11-2026 \\
+\#6, \#7 & \texttt{hito2\_Alejandro\_hashing} & \texttt{main} & 10-11-2026 \\
+\#8 & \texttt{hito2-correcciones} & \texttt{main} & 07-12-2026 \\
+\#9 & \texttt{hito3-isidora} & \texttt{hito3-base} & 07-12-2026 \\
+\#10 & \texttt{hito3-isidora-2} & \texttt{hito3-base} & 07-12-2026 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-El PR \#1 se revirtió con el PR \#2 para volver a la versión original, y
-después el código se separó en módulos con el PR \#3. El encapsulamiento de los
-canales y el módulo de simulación se desarrollaron en la rama
-\texttt{fix/encapsulamiento-y-rutas}, y sobre ella la rama
-\texttt{hito2-correcciones} agrega la cola FIFO, la transmisión real de los
-paquetes y las pruebas.
+En el Hito 2, el PR \#1 se revirtió con el PR \#2 y el código se separó en
+módulos con el PR \#3. Las correcciones del Hito 2 (cola FIFO, transmisión
+real de los paquetes y pruebas) se integraron a \texttt{main} con el PR \#8.
+
+Para el Hito 3 se creó una rama base común, \texttt{hito3-base}, desde la que
+cada integrante sacó su propia rama de trabajo. El trabajo se repartió por
+archivos, para que los cambios en paralelo no modificaran las mismas líneas y
+la integración no generara conflictos. Cada rama se integra a
+\texttt{hito3-base} mediante \textit{pull request}, y la versión final de
+\texttt{hito3-base} se integra a \texttt{main}.
 
 \section{Conclusiones}
 
-% TODO: reescribir para el Hito 3 (vectorización, FFT, gráficos IEEE y
-% calidad de software). Este texto es del Hito 2.
-El simulador transmite los paquetes de extremo a extremo y registra el
-resultado real de cada uno. Las tres estructuras elegidas responden a una
-necesidad concreta del problema: la tabla hash resuelve el siguiente salto en
-$O(1)$, la cola FIFO despacha los paquetes en $O(1)$ y conserva el orden que
-la búsqueda binaria necesita, y la búsqueda binaria permite auditar un paquete
-en $O(\log n)$ en lugar de $O(n)$. Las mediciones confirman el análisis: con un
-millón de entradas, la búsqueda binaria es más de tres órdenes de magnitud más
-rápida que la secuencial.
+La capa física del simulador ahora opera sobre señales muestreadas: la onda
+se genera, se atenúa y se le suma ruido sobre arreglos de NumPy completos, sin
+ciclos \texttt{for}. El espectro obtenido con \texttt{numpy.fft} coincide con
+el valor esperado analíticamente (un pico de 0{,}398~V en 1000~Hz), lo que
+valida la cadena completa de generación, atenuación y análisis. Los
+gráficos se exportan como PDF vectorial bajo estándar IEEE, y el código pasa
+la revisión de estilo PEP8 y se ejecuta en un entorno limpio instalando solo
+las dependencias declaradas.
 
-Como trabajo para la entrega final queda construir las tablas de rutas de
-forma automática en vez de cargarlas a mano, y evaluar topologías con más de
-un camino entre transmisor y receptor.
+La innovación muestra el alcance de la vectorización: se simularon 4,5
+millones de bits con modulación BPSK en unos pocos segundos, y la tasa de
+error de bits simulada coincide con la teórica en todo el rango estudiado.
+También deja en evidencia que, con la SNR del enlace simulado (155{,}6~dB),
+los errores de bits son despreciables, y que el ruido solo se vuelve
+relevante en enlaces que operan con una SNR de pocos decibeles.
+
+Como trabajo futuro queda construir las tablas de rutas de forma automática
+(por ejemplo, con el algoritmo de Dijkstra usando la atenuación de cada enlace
+como costo), evaluar topologías con más de un camino entre transmisor y
+receptor, y conectar el gráfico de SNR en función de la distancia con un
+barrido de la simulación.
 
 \end{document}
