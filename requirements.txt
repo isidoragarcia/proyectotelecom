@@ -1,3 +1,5 @@
 # Dependencias del proyecto, una por línea.
-numpy        # generación del tráfico aleatorio (telecom/simulacion.py)
-matplotlib   # gráfico de benchmark_busqueda.py
+numpy        # señal vectorizada, ruido y FFT (telecom/)
+matplotlib   # gráficos IEEE (telecom/visualizacion.py, benchmark_busqueda.py)
+pytest       # pruebas: python -m pytest
+flake8       # revisión de estilo PEP8: python -m flake8
