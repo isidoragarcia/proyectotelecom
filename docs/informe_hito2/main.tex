@@ -185,13 +185,114 @@ $\text{SNR} = 10\log_{10}(P/N)$ [dB].
 
 \subsection{Pruebas}
 
-% TODO: actualizar. Ahora son nueve pruebas: las siete de
-% tests/test_enlace.py y dos de la FFT en tests/test_espectro.py.
+% TODO: actualizar. Ahora son quince pruebas: las siete de
+% tests/test_enlace.py, dos de la FFT en tests/test_espectro.py y seis
+% de la modulación BPSK en tests/test_modulacion.py.
 El archivo \texttt{tests/test\_enlace.py} contiene siete pruebas automáticas
 (\texttt{python -m pytest}): recepción de un paquete correcto con la potencia
 esperada, los cuatro casos de error (sin ruta, TTL expirado, MAC incorrecta y
 potencia bajo el umbral), el orden y la capacidad de la cola FIFO, y la
 equivalencia de las tres búsquedas. Las siete pasan.
+
+\section{Innovación: modulación BPSK y tasa de error de bits}
+
+\subsection{Motivación}
+
+Hasta este punto la señal transmitida es una portadora senoidal que no
+transporta información, y en el enlace simulado la relación señal a ruido
+supera los 150~dB, por lo que el ruido térmico no tiene un efecto visible. Como
+aporte adicional se transmiten bits mediante modulación digital BPSK
+(\textit{Binary Phase Shift Keying}) y se mide la tasa de error de bits (BER)
+en función del nivel de ruido. La BER es la métrica central de un sistema de
+comunicaciones digitales y, para BPSK, tiene una expresión teórica cerrada con
+la que se puede validar la simulación.
+
+\subsection{Modelo}
+
+Cada bit $b \in \{0, 1\}$ se transmite como un símbolo de amplitud
+\begin{equation}
+s = A\,(2b - 1) =
+\begin{cases} +A & \text{si } b = 1,\\ -A & \text{si } b = 0. \end{cases}
+\end{equation}
+Con un símbolo por bit, la energía por bit es $E_b = A^2$. El canal suma
+ruido blanco gaussiano $n \sim \mathcal{N}(0, \sigma^2)$ con
+\begin{equation}
+\sigma^2 = \frac{N_0}{2} = \frac{A^2}{2\,(E_b/N_0)},
+\end{equation}
+y el receptor decide $\hat{b} = 1$ si $s + n > 0$ y $\hat{b} = 0$ en caso
+contrario. Un bit se recibe con error cuando el ruido supera la amplitud con
+signo opuesto, lo que ocurre con probabilidad
+\begin{equation}
+\text{BER} = \frac{1}{2}\,\operatorname{erfc}\!\left(\sqrt{E_b/N_0}\right),
+\end{equation}
+donde $\operatorname{erfc}$ es la función de error complementaria.
+
+\subsection{Implementación vectorizada}
+
+El módulo \texttt{telecom/modulacion.py} implementa cada etapa con
+operaciones de NumPy sobre arreglos completos. Para simular $M$ valores de
+$E_b/N_0$ con los mismos $N$ bits no se usa un ciclo sobre $M$: el ruido se
+genera de una vez como una matriz de $M \times N$, y la desviación estándar
+de cada fila se aplica por \textit{broadcasting}:
+
+\begin{lstlisting}
+def sumar_ruido_awgn(simbolos, ebn0_db, rng, amplitud=1.0):
+    ebn0 = 10 ** (np.atleast_1d(ebn0_db) / 10)
+    sigma = np.sqrt(amplitud**2 / (2 * ebn0))
+    ruido = rng.normal(0.0, 1.0, size=(sigma.size, np.size(simbolos)))
+    return simbolos + sigma[:, np.newaxis] * ruido
+\end{lstlisting}
+
+La demodulación (\texttt{simbolos > 0}) y el conteo de errores
+(\texttt{np.mean(recibidos != enviados, axis=-1)}) también operan sobre la
+matriz completa. El costo es $O(M \cdot N)$ en tiempo y en memoria. La curva
+teórica usa \texttt{scipy.special.erfc}, que, a diferencia de
+\texttt{math.erfc}, acepta arreglos y evita recorrer los valores uno a uno.
+
+\subsection{Resultados}
+
+Se simularon $N = 500\,000$ bits para cada $E_b/N_0$ entre 0 y 8~dB (en total
+4,5 millones de bits, en unos 3~segundos). La Tabla~\ref{tab:ber} y la
+Figura~\ref{fig:ber} comparan la BER simulada con la teórica.
+
+\begin{table}[h]
+\centering
+\caption{BER de BPSK simulada y teórica (500\,000 bits por punto, semilla 42).}
+\label{tab:ber}
+\begin{tabular}{rrr}
+\toprule
+$E_b/N_0$ [dB] & BER simulada & BER teórica \\
+\midrule
+0 & $7{,}85 \times 10^{-2}$ & $7{,}86 \times 10^{-2}$ \\
+1 & $5{,}61 \times 10^{-2}$ & $5{,}63 \times 10^{-2}$ \\
+2 & $3{,}74 \times 10^{-2}$ & $3{,}75 \times 10^{-2}$ \\
+3 & $2{,}27 \times 10^{-2}$ & $2{,}29 \times 10^{-2}$ \\
+4 & $1{,}23 \times 10^{-2}$ & $1{,}25 \times 10^{-2}$ \\
+5 & $6{,}02 \times 10^{-3}$ & $5{,}95 \times 10^{-3}$ \\
+6 & $2{,}24 \times 10^{-3}$ & $2{,}39 \times 10^{-3}$ \\
+7 & $7{,}32 \times 10^{-4}$ & $7{,}73 \times 10^{-4}$ \\
+8 & $1{,}92 \times 10^{-4}$ & $1{,}91 \times 10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\linewidth]{figuras/ber_bpsk.pdf}
+\caption{Tasa de error de bits de BPSK en función de $E_b/N_0$: puntos
+simulados frente a la curva teórica.}
+\label{fig:ber}
+\end{figure}
+
+Los puntos simulados coinciden con la curva teórica en todo el rango, lo que
+valida el modelo de ruido y la demodulación. Las mayores diferencias relativas
+aparecen a 6 y 7~dB (6{,}3\,\% y 5{,}3\,\%): con BER del orden de $10^{-3}$ y
+$10^{-4}$, esos puntos se basan en solo 1120 y 366 errores, respectivamente,
+y la estimación tiene más variación estadística. Por cada 1~dB adicional de $E_b/N_0$ la BER cae cada vez
+más rápido, como se ve en la curvatura del gráfico en escala logarítmica.
+Llevado al enlace simulado, cuya SNR supera los 150~dB, la BER es
+prácticamente nula: los errores de bits solo serían relevantes si el enlace
+operara con una SNR de pocos dB.
 
 \section{Resultados}
 
