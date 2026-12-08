@@ -1,6 +1,6 @@
+from telecom.cola import ColaFIFO
 from telecom.componente import ComponenteEnlace
 from telecom.senal import Señal
-from telecom.cola import ColaFIFO
 
 
 class Transmisor(ComponenteEnlace):
@@ -54,8 +54,10 @@ class Transmisor(ComponenteEnlace):
 
     def transmitir(self, datos, ip_destino):
         if self.canal is None:
-            print("Error, no estás conectado.")
-            return
+            raise RuntimeError(
+                f"El transmisor {self.id_componente} no está conectado a "
+                "un canal"
+            )
         senal = Señal(
             duracion=0.01,
             potencia=self.__potencia_transmision,

@@ -20,13 +20,10 @@ class Señal:
         self.muestras = self.__generar_onda()  # la onda como arreglo de numpy
 
     def __generar_onda(self):
-        n = int(
-            self.duracion * self.frecuencia_muestreo
-        )  # cantidad de muestras
-        t = (
-            np.arange(n) / self.frecuencia_muestreo
-        )  # todos los instantes a la vez
+        # Portadora senoidal muestreada, calculada sobre todos los instantes
+        # a la vez (sin ciclos for). Con amplitud sqrt(2P) la potencia media
+        # de la onda es P.
+        n = int(self.duracion * self.frecuencia_muestreo)
+        t = np.arange(n) / self.frecuencia_muestreo
         amplitud = np.sqrt(2 * self.potencia)
-        return amplitud * np.sin(
-            2 * np.pi * self.frecuencia_portadora * t
-        )  # señal vectorizada
+        return amplitud * np.sin(2 * np.pi * self.frecuencia_portadora * t)
