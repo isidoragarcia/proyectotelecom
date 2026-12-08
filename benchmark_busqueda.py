@@ -43,8 +43,12 @@ def graficar(filas: list) -> None:
     ns = [f[0] for f in filas]
     plt.figure(figsize=(7, 4.5))
     plt.loglog(ns, [f[1] for f in filas], "o-", label="Secuencial $O(n)$")
-    plt.loglog(ns, [f[2] for f in filas], "s-", label="Binaria iterativa $O(\\log n)$")
-    plt.loglog(ns, [f[3] for f in filas], "^-", label="Binaria recursiva $O(\\log n)$")
+    plt.loglog(
+        ns, [f[2] for f in filas], "s-", label="Binaria iterativa $O(\\log n)$"
+    )
+    plt.loglog(
+        ns, [f[3] for f in filas], "^-", label="Binaria recursiva $O(\\log n)$"
+    )
     plt.xlabel("Cantidad de entradas $n$")
     plt.ylabel("Tiempo de búsqueda [s]")
     plt.grid(True, which="both", linestyle="--", alpha=0.6)

@@ -10,8 +10,10 @@ class RegistroPaquetes:
         potencia: float,
         motivo: str = None,
     ) -> None:
-        """Agrega un paquete al historial. Los ids deben llegar en orden creciente,
-        así la lista queda ordenada sin tener que ordenarla (evita O(n log n))."""
+        """Agrega un paquete al historial. Los ids deben llegar en orden
+        creciente, así la lista queda ordenada sin tener que ordenarla
+        (evita O(n log n)).
+        """
         if self.__entradas and id_paquete <= self.__entradas[-1]["id"]:
             raise ValueError("Los ids deben ser crecientes")
         self.__entradas.append(
@@ -49,7 +51,10 @@ class RegistroPaquetes:
     def buscar_binaria_recursiva(
         self, id_paquete: int, bajo: int = 0, alto: int = None
     ):
-        """Versión recursiva: T(n) = T(n/2) + c  =>  O(log n). Usa O(log n) de memoria en la pila."""
+        """Versión recursiva: T(n) = T(n/2) + c  =>  O(log n).
+
+        Usa O(log n) de memoria en la pila de llamadas.
+        """
         if alto is None:
             alto = len(self.__entradas) - 1
         if bajo > alto:  # caso base: no está

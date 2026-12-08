@@ -44,11 +44,16 @@ def test_ttl_expira_antes_de_llegar():
 
 
 def test_mac_incorrecta():
-    assert enviar(paquete(mac="de:ad:be:ef:00:00"))["motivo"] == "mac_incorrecta"
+    assert (
+        enviar(paquete(mac="de:ad:be:ef:00:00"))["motivo"] == "mac_incorrecta"
+    )
 
 
 def test_enlace_muy_largo_queda_bajo_el_umbral():
-    assert enviar(paquete(), distancia_m=30_000.0)["motivo"] == "potencia_bajo_umbral"
+    assert (
+        enviar(paquete(), distancia_m=30_000.0)["motivo"]
+        == "potencia_bajo_umbral"
+    )
 
 
 def test_cola_respeta_orden_fifo_y_capacidad():

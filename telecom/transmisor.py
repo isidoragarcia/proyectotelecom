@@ -12,7 +12,7 @@ class Transmisor(ComponenteEnlace):
         frecuencia_muestreo,
         capacidad_buffer=None,
     ) -> None:
-        # 1. Llamamos al constructor del padre para que configure el id_componente
+        # 1. El constructor del padre configura el id_componente
         super().__init__(id_componente)
         self.__potencia_transmision = potencia_transmision
         self.__ancho_banda = ancho_banda
@@ -37,7 +37,10 @@ class Transmisor(ComponenteEnlace):
         self.canal = canal
 
     def encolar(self, datos, ip_destino) -> bool:
-        """Deja un paquete esperando en el buffer. Devuelve False si está lleno."""
+        """Deja un paquete esperando en el buffer.
+
+        Devuelve False si el buffer está lleno.
+        """
         return self.__buffer.encolar((datos, ip_destino))
 
     def pendientes(self) -> int:

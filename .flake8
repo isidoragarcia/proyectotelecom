@@ -1,0 +1,6 @@
+# Revisión de estilo PEP8: python -m flake8
+[flake8]
+max-line-length = 79
+# E203 y W503 chocan con el formato de black (PEP8 permite ambos estilos)
+extend-ignore = E203, W503
+exclude = .git, __pycache__, .venv, venv
