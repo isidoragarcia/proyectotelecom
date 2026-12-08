@@ -69,3 +69,31 @@ def grafico_senal_tiempo(
         "atenuación y el ruido térmico aplicados por el canal.",
         ruta_pdf,
     )
+
+
+def grafico_snr_vs_distancia(
+    distancias,
+    snr_db,
+    ruta_pdf=CARPETA_RESULTADOS / "snr_vs_distancia.pdf",
+    etiqueta="SNR en el receptor",
+):
+    """Exporta la curva SNR vs distancia a PDF bajo estándar IEEE."""
+    fig, ax = plt.subplots(figsize=(7.0, 4.5))
+    ax.plot(
+        distancias,
+        snr_db,
+        color="#2ca02c",
+        linewidth=1.2,
+        marker="o",
+        markersize=4,
+        label=etiqueta,
+    )
+    ax.set_xlabel("Distancia [m]")
+    ax.set_ylabel("SNR [dB]")
+    _exportar_ieee(
+        fig,
+        ax,
+        "Fig. 3: Relación señal a ruido (SNR) en función de la distancia "
+        "entre transmisor y receptor.",
+        ruta_pdf,
+    )
