@@ -1,6 +1,7 @@
+import numpy as np
+
 from telecom.componente import ComponenteEnlace
 
-import numpy as np
 CONSTANTE_BOLTZMANN = 1.380649e-23  # [J/K]
 
 
@@ -32,7 +33,8 @@ class Canal(ComponenteEnlace):
     def enviar(self, senal, ip_destino, desde):
         if self.extremo_a is None or self.extremo_b is None:
             raise RuntimeError(
-                f"El canal {self.id_componente} no está unido a dos componentes"
+                f"El canal {self.id_componente} no está unido a dos "
+                "componentes"
             )
         # si viene de A va hacia B, y al revés
         hacia = self.extremo_b if desde is self.extremo_a else self.extremo_a
@@ -45,10 +47,17 @@ class Canal(ComponenteEnlace):
         ganancia = 10 ** (-perdida_db / 10)
         senal.potencia *= ganancia
         senal.ruido *= ganancia
-        senal.muestras = senal.muestras * np.sqrt(ganancia)      # NUEVO: multiplica todo el arreglo
+        # La ganancia es de potencia: la amplitud se escala por su raíz.
+        # Se multiplica todo el arreglo de una vez (vectorizado).
+        senal.muestras = senal.muestras * np.sqrt(ganancia)
 
     def __aplicar_ruido_termico(self, senal):
-        potencia_ruido = CONSTANTE_BOLTZMANN * self.__temperatura * self.__ancho_banda
+        potencia_ruido = (
+            CONSTANTE_BOLTZMANN * self.__temperatura * self.__ancho_banda
+        )
         senal.ruido += potencia_ruido
-        ruido = np.random.normal(0.0, np.sqrt(potencia_ruido), senal.muestras.size)
-        senal.muestras = senal.muestras + ruido                   # NUEVO: suma todo el arreglo
+        ruido = np.random.normal(
+            0.0, np.sqrt(potencia_ruido), senal.muestras.size
+        )
+        # Ruido gaussiano sumado a todas las muestras de una vez
+        senal.muestras = senal.muestras + ruido

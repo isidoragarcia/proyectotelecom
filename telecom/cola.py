@@ -31,7 +31,8 @@ class ColaFIFO:
 
     def esta_llena(self) -> bool:
         return (
-            self.__capacidad is not None and len(self.__elementos) >= self.__capacidad
+            self.__capacidad is not None
+            and len(self.__elementos) >= self.__capacidad
         )
 
     def __len__(self) -> int:

@@ -19,7 +19,9 @@ class Receptor(ComponenteEnlace):
         self.__direccion_mac = direccion_mac  # None = no se revisa la MAC
         self.umbral_deteccion = umbral_deteccion
         self.canales = {}
-        self.ultima_senal = None  # última señal que llegó (para graficar su espectro)
+        self.ultima_senal = (
+            None  # última señal que llegó (para graficar su espectro)
+        )
 
     @property
     def ancho_banda(self):
@@ -34,8 +36,8 @@ class Receptor(ComponenteEnlace):
         return self.evaluar(senal)
 
     def evaluar(self, senal):
-        """Decide si la señal se recibe. Devuelve también el motivo del rechazo,
-        la potencia recibida [W] y la relación señal a ruido [dB]."""
+        """Decide si la señal se recibe. Devuelve también el motivo del
+        rechazo, la potencia recibida [W] y la relación señal a ruido [dB]."""
         motivo = None
         mac = senal.datos.get("mac") if isinstance(senal.datos, dict) else None
         if senal.potencia < self.umbral_deteccion:

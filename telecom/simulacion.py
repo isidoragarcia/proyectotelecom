@@ -68,7 +68,9 @@ def construir_enlace(distancia_m: float = DISTANCIA_M):
     r3.agregar_ruta("10.0.3.0/24", "R3")
 
     # Canales fisicos entre cada par (con distancia del tramo)
-    tramo = distancia_m / 4.0  # son cuatro canales: TX-R1, R1-R2, R2-R3 y R3-RX
+    tramo = (
+        distancia_m / 4.0
+    )  # son cuatro canales: TX-R1, R1-R2, R2-R3 y R3-RX
     canal_tx_r1 = Canal(
         "C-TX-R1", ANCHO_BANDA_HZ, COEF_AMORTIGUACION, TEMPERATURA_K, tramo
     )
@@ -95,7 +97,9 @@ def generar_trafico(cantidad: int, semilla: int):
     """Genera paquetes con ids crecientes y algunos defectuosos."""
     rng = np.random.default_rng(semilla)
     tipos = rng.choice(
-        ["ok", "sin_ruta", "ttl", "mac"], size=cantidad, p=[0.85, 0.05, 0.05, 0.05]
+        ["ok", "sin_ruta", "ttl", "mac"],
+        size=cantidad,
+        p=[0.85, 0.05, 0.05, 0.05],
     )
     paquetes = []
     for i, tipo in enumerate(tipos, start=1):
@@ -117,7 +121,8 @@ def generar_trafico(cantidad: int, semilla: int):
 
 def exportar_espectro(receptor, carpeta: Path = CARPETA_RESULTADOS):
     """Calcula la FFT de la última señal que llegó al receptor y exporta su
-    espectro a PDF. Devuelve la ruta del PDF, o None si no llegó ninguna señal."""
+    espectro a PDF. Devuelve la ruta del PDF, o None si no llegó ninguna señal.
+    """
     senal = receptor.ultima_senal
     if senal is None:
         return None
@@ -186,7 +191,9 @@ def ejecutar() -> None:
     errores = registro.buscar_errores()
     print(f"Paquetes recibidos   : {len(paquetes) - len(errores)}")
     print(f"Paquetes con error   : {len(errores)}")
-    for motivo, cantidad in sorted(Counter(e["motivo"] for e in errores).items()):
+    for motivo, cantidad in sorted(
+        Counter(e["motivo"] for e in errores).items()
+    ):
         print(f"  {motivo:<28}: {cantidad}")
     print("-" * 62)
 
