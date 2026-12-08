@@ -1,5 +1,6 @@
 # Dependencias del proyecto, una por línea.
 numpy        # señal vectorizada, ruido y FFT (telecom/)
+scipy        # función erfc para la BER teórica de BPSK (telecom/modulacion.py)
 matplotlib   # gráficos IEEE (telecom/visualizacion.py, benchmark_busqueda.py)
 pytest       # pruebas: python -m pytest
 flake8       # revisión de estilo PEP8: python -m flake8

@@ -97,3 +97,38 @@ def grafico_snr_vs_distancia(
         "entre transmisor y receptor.",
         ruta_pdf,
     )
+
+
+def grafico_ber(
+    ebn0_db,
+    ber_simulada,
+    ber_teorica,
+    ruta_pdf=CARPETA_RESULTADOS / "ber_bpsk.pdf",
+):
+    """Exporta la curva BER vs Eb/N0 de BPSK (simulada y teórica) a PDF."""
+    fig, ax = plt.subplots(figsize=(7.0, 4.5))
+    ax.semilogy(
+        ebn0_db,
+        ber_teorica,
+        color="#1f77b4",
+        linewidth=1.2,
+        label="BER teórica",
+    )
+    ax.semilogy(
+        ebn0_db,
+        ber_simulada,
+        color="#d62728",
+        linestyle="none",
+        marker="o",
+        markersize=5,
+        label="BER simulada",
+    )
+    ax.set_xlabel("$E_b/N_0$ [dB]")
+    ax.set_ylabel("Tasa de error de bits (BER)")
+    _exportar_ieee(
+        fig,
+        ax,
+        "Fig. 4: Tasa de error de bits de la modulación BPSK en función de "
+        "Eb/N0: simulación vectorizada frente a la curva teórica.",
+        ruta_pdf,
+    )

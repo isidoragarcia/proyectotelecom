@@ -14,12 +14,16 @@ import numpy as np
 
 from telecom.canal import Canal
 from telecom.enrutador import Enrutador
+from telecom.modulacion import ber_teorica_bpsk, simular_ber
 from telecom.receptor import Receptor
 from telecom.registro import RegistroPaquetes
 from telecom.transmisor import Transmisor
-from telecom.visualizacion import grafico_espectro
+from telecom.visualizacion import grafico_ber, grafico_espectro
 
 CARPETA_RESULTADOS = Path("resultados")
+# Barrido de la curva BER de BPSK (innovación)
+EBN0_DB = np.arange(0, 9)  # [dB]
+CANTIDAD_BITS_BER = 500_000
 
 # Parametros del escenario base (ajustables)
 ANCHO_BANDA_HZ = 8_000.0
@@ -159,6 +163,19 @@ def exportar_espectro(receptor, carpeta: Path = CARPETA_RESULTADOS):
     return ruta_pdf
 
 
+def exportar_ber(semilla=None, carpeta: Path = CARPETA_RESULTADOS):
+    """Simula la BER de BPSK para varios Eb/N0 y exporta el gráfico.
+
+    Devuelve (ebn0_db, ber_simulada, ber_teorica, ruta_pdf).
+    """
+    rng = np.random.default_rng(semilla)
+    ber_simulada = simular_ber(EBN0_DB, CANTIDAD_BITS_BER, rng)
+    ber_teorica = ber_teorica_bpsk(EBN0_DB)
+    ruta_pdf = carpeta / "ber_bpsk.pdf"
+    grafico_ber(EBN0_DB, ber_simulada, ber_teorica, ruta_pdf=ruta_pdf)
+    return EBN0_DB, ber_simulada, ber_teorica, ruta_pdf
+
+
 def ejecutar(
     distancia_m: float = DISTANCIA_M,
     cantidad_paquetes: int = 500,
@@ -238,6 +255,15 @@ def ejecutar(
         print("Espectro              : no llegó ninguna señal al receptor")
     else:
         print(f"Espectro exportado    : {ruta_pdf}")
+    print("-" * 62)
+
+    # Innovación: modulación BPSK y tasa de error de bits (BER)
+    ebn0_db, ber_simulada, ber_teorica, ruta_ber = exportar_ber(semilla)
+    print(f"Modulación BPSK ({CANTIDAD_BITS_BER:,} bits por punto):")
+    print("  Eb/N0 [dB]   BER simulada   BER teórica")
+    for ebn0, simulada, teorica in zip(ebn0_db, ber_simulada, ber_teorica):
+        print(f"  {ebn0:>10.0f}   {simulada:>12.2e}   {teorica:>11.2e}")
+    print(f"Curva BER exportada   : {ruta_ber}")
 
     print("-" * 62)
     print("Simulación finalizada correctamente.")
