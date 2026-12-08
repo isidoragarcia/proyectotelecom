@@ -25,7 +25,13 @@ def grafico_espectro(
         style="italic",
     )
     fig.tight_layout(rect=[0, 0.05, 1, 1])
-    fig.savefig(ruta_pdf, format="pdf", bbox_inches="tight")
+    # Sin fecha de creación: el mismo gráfico da el mismo archivo PDF
+    fig.savefig(
+        ruta_pdf,
+        format="pdf",
+        bbox_inches="tight",
+        metadata={"CreationDate": None},
+    )
     plt.close(fig)
 
 
@@ -49,5 +55,11 @@ def grafico_senal_tiempo(
         style="italic",
     )
     fig.tight_layout(rect=[0, 0.05, 1, 1])
-    fig.savefig(ruta_pdf, format="pdf", bbox_inches="tight")
+    # Sin fecha de creación: el mismo gráfico da el mismo archivo PDF
+    fig.savefig(
+        ruta_pdf,
+        format="pdf",
+        bbox_inches="tight",
+        metadata={"CreationDate": None},
+    )
     plt.close(fig)
