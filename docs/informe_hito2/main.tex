@@ -156,17 +156,50 @@ $\text{SNR} = 10\log_{10}(P/N)$ [dB].
 
 \section{Análisis espectral (FFT)}
 
-% TODO (Alejandro): explicar telecom/espectro.py: calcular_espectro usa
-% numpy.fft.rfft y rfftfreq sobre las muestras recibidas y normaliza la
-% magnitud por el número de muestras. Mencionar que la simulación toma la
-% última señal que llegó al receptor (Receptor.ultima_senal).
+El análisis espectral de la señal recibida se realiza mediante la Transformada
+Rápida de Fourier (FFT), implementada en la función \texttt{calcular\_espectro}
+del módulo \texttt{espectro}. Dicha función recibe las muestras de la señal y su
+frecuencia de muestreo, y devuelve dos arreglos: el eje de frecuencias en Hz y la
+magnitud normalizada del espectro.
+
+Como la señal es real, se utiliza la variante unilateral de la transformada,
+\texttt{np.fft.rfft}, que entrega únicamente las componentes no negativas del
+espectro. El eje de frecuencias se construye con \texttt{np.fft.rfftfreq}, que
+genera los bins correspondientes a una señal de \(N\) muestras muestreada a
+\(f_s\) Hz, de acuerdo con
+\begin{equation}
+    f_k = \frac{k\, f_s}{N}, \qquad k = 0, 1, \dots, \left\lfloor \frac{N}{2} \right\rfloor .
+\end{equation}
+La magnitud se obtiene como el valor absoluto de la FFT dividido por el número de
+muestras \(N\),
+\begin{equation}
+    M_k = \frac{\left| X_k \right|}{N},
+\end{equation}
+lo que entrega una magnitud normalizada e independiente del largo de la ventana
+de observación. El resultado se utiliza directamente como entrada de la función
+de visualización \texttt{grafico\_espectro}, que exporta el espectro a PDF.
 
 \section{Visualización bajo estándar IEEE}
 
-% TODO (Alejandro): explicar telecom/visualizacion.py: PDF vectorial, con
-% grilla, ejes rotulados (Magnitud [V] vs Frecuencia [Hz]), sin título
-% superior y con caption inferior; se guarda en resultados/ y sin fecha
-% de creación para que sea reproducible.
+Las figuras del proyecto se generan siguiendo las convenciones de publicación del
+estándar IEEE, con el objetivo de que los resultados sean legibles y consistentes
+con un informe técnico. Todas las gráficas se implementan en el módulo
+\texttt{visualizacion} mediante \texttt{matplotlib} y se exportan en formato PDF
+vectorial, de modo que no pierden resolución al escalarlas.
+
+Cada figura cumple las siguientes convenciones: se incluye una grilla de
+referencia para facilitar la lectura de valores; ambos ejes están rotulados con
+sus unidades entre corchetes, por ejemplo ``Frecuencia [Hz]'', ``Tiempo [s]'' o
+``SNR [dB]''; no se emplea un título superior sobre el gráfico, y en su lugar se
+agrega un caption descriptivo bajo la figura mediante \texttt{fig.text}. Al
+finalizar, la figura se cierra con \texttt{plt.close} para liberar recursos.
+
+El módulo provee tres funciones de visualización. \texttt{grafico\_espectro}
+exporta el espectro de magnitud de la señal recibida; \texttt{grafico\_senal\_tiempo}
+exporta la señal en el dominio del tiempo; y \texttt{grafico\_snr\_vs\_distancia}
+grafica la relación señal-ruido en función de la distancia, recibiendo los
+arreglos ya calculados. Los archivos se guardan por defecto en la carpeta
+\texttt{resultados/}, que se crea automáticamente si no existe.
 
 \section{Calidad de software}
 
