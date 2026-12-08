@@ -13,6 +13,7 @@ class Canal(ComponenteEnlace):
         coeficiente_amortiguacion,
         temperatura,
         distancia=1.0,
+        rng=None,
     ) -> None:
         super().__init__(id_componente)
         self.__ancho_banda = ancho_banda  # [Hz]
@@ -21,6 +22,9 @@ class Canal(ComponenteEnlace):
         self.__distancia = distancia  # [m]
         self.extremo_a = None
         self.extremo_b = None
+        # Generador de números aleatorios para el ruido. Si no se entrega
+        # uno, se crea uno sin semilla (resultados distintos cada vez).
+        self.__rng = rng if rng is not None else np.random.default_rng()
 
     @property
     def ancho_banda(self):
@@ -56,7 +60,7 @@ class Canal(ComponenteEnlace):
             CONSTANTE_BOLTZMANN * self.__temperatura * self.__ancho_banda
         )
         senal.ruido += potencia_ruido
-        ruido = np.random.normal(
+        ruido = self.__rng.normal(
             0.0, np.sqrt(potencia_ruido), senal.muestras.size
         )
         # Ruido gaussiano sumado a todas las muestras de una vez

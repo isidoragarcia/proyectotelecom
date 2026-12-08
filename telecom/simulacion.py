@@ -35,10 +35,13 @@ IP_TRANSMISOR = "10.0.1.10"
 MAC_RECEPTOR = "aa:bb:cc:00:03:14"
 
 
-def construir_enlace(distancia_m: float = DISTANCIA_M):
+def construir_enlace(distancia_m: float = DISTANCIA_M, semilla=None):
     """Construye la cadena física y la red de tres enrutadores en serie.
 
     Topología:  [TX] -- R1 -- R2 -- R3 -- [RX]
+
+    La semilla fija el ruido de los canales; con None cambia en cada
+    ejecución.
     """
     transmisor = Transmisor(
         "TX-01", POTENCIA_TX_W, ANCHO_BANDA_HZ, FRECUENCIA_MUESTREO_HZ
@@ -67,20 +70,42 @@ def construir_enlace(distancia_m: float = DISTANCIA_M):
     r3.agregar_ruta("10.0.3.0/24", "R3")
 
     # Canales fisicos entre cada par (con distancia del tramo)
-    tramo = (
-        distancia_m / 4.0
-    )  # son cuatro canales: TX-R1, R1-R2, R2-R3 y R3-RX
+    # Son cuatro canales: TX-R1, R1-R2, R2-R3 y R3-RX
+    tramo = distancia_m / 4.0
+    # Un solo generador para el ruido de los 4 canales: si cada canal
+    # tuviera uno propio con la misma semilla, todos sumarían el mismo ruido
+    rng = np.random.default_rng(semilla)
     canal_tx_r1 = Canal(
-        "C-TX-R1", ANCHO_BANDA_HZ, COEF_AMORTIGUACION, TEMPERATURA_K, tramo
+        "C-TX-R1",
+        ANCHO_BANDA_HZ,
+        COEF_AMORTIGUACION,
+        TEMPERATURA_K,
+        tramo,
+        rng=rng,
     )
     canal_r1_r2 = Canal(
-        "C-R1-R2", ANCHO_BANDA_HZ, COEF_AMORTIGUACION, TEMPERATURA_K, tramo
+        "C-R1-R2",
+        ANCHO_BANDA_HZ,
+        COEF_AMORTIGUACION,
+        TEMPERATURA_K,
+        tramo,
+        rng=rng,
     )
     canal_r2_r3 = Canal(
-        "C-R2-R3", ANCHO_BANDA_HZ, COEF_AMORTIGUACION, TEMPERATURA_K, tramo
+        "C-R2-R3",
+        ANCHO_BANDA_HZ,
+        COEF_AMORTIGUACION,
+        TEMPERATURA_K,
+        tramo,
+        rng=rng,
     )
     canal_r3_rx = Canal(
-        "C-R3-RX", ANCHO_BANDA_HZ, COEF_AMORTIGUACION, TEMPERATURA_K, tramo
+        "C-R3-RX",
+        ANCHO_BANDA_HZ,
+        COEF_AMORTIGUACION,
+        TEMPERATURA_K,
+        tramo,
+        rng=rng,
     )
 
     # Conectar TX -> R1 y R3 -> RX (los enrutadores entre sí)
@@ -147,7 +172,7 @@ def ejecutar(
         semilla: semilla aleatoria, para que los resultados se repitan.
     """
 
-    transmisor, receptor, enrutadores = construir_enlace(distancia_m)
+    transmisor, receptor, enrutadores = construir_enlace(distancia_m, semilla)
 
     print("=" * 62)
     print(" SIMULACION DE ENLACE DE TELECOMUNICACIONES (EL4203 - Op. C)")
