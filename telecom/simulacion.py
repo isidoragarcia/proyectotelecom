@@ -7,7 +7,6 @@ main.py mediante ejecutar().
 
 from __future__ import annotations
 
-import argparse
 from collections import Counter
 from pathlib import Path
 
@@ -135,42 +134,32 @@ def exportar_espectro(receptor, carpeta: Path = CARPETA_RESULTADOS):
     return ruta_pdf
 
 
-def ejecutar() -> None:
-    """Ejecuta la simulación completa y muestra el reporte por consola."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--distancia",
-        type=float,
-        default=DISTANCIA_M,
-        help="Largo total del enlace [m] (defecto: 1000)",
-    )
-    parser.add_argument(
-        "--paquetes",
-        type=int,
-        default=500,
-        help="Cantidad de paquetes a enviar (defecto: 500)",
-    )
-    parser.add_argument(
-        "--semilla",
-        type=int,
-        default=42,
-        help="Semilla aleatoria para reproducibilidad",
-    )
-    args = parser.parse_args()
+def ejecutar(
+    distancia_m: float = DISTANCIA_M,
+    cantidad_paquetes: int = 500,
+    semilla: int = 42,
+) -> None:
+    """Ejecuta la simulación completa y muestra el reporte por consola.
 
-    transmisor, receptor, enrutadores = construir_enlace(args.distancia)
+    Args:
+        distancia_m: largo total del enlace en metros.
+        cantidad_paquetes: cantidad de paquetes a enviar.
+        semilla: semilla aleatoria, para que los resultados se repitan.
+    """
+
+    transmisor, receptor, enrutadores = construir_enlace(distancia_m)
 
     print("=" * 62)
     print(" SIMULACION DE ENLACE DE TELECOMUNICACIONES (EL4203 - Op. C)")
     print("=" * 62)
-    print(f"Distancia total      : {args.distancia:,.0f} m")
-    print(f"Paquetes a enviar    : {args.paquetes}")
+    print(f"Distancia total      : {distancia_m:,.0f} m")
+    print(f"Paquetes a enviar    : {cantidad_paquetes}")
     print(f"Enrutadores          : {[e.id_componente for e in enrutadores]}")
     print(f"Receptor             : {receptor.id_componente}")
     print("-" * 62)
 
     # Los paquetes esperan en el buffer FIFO del transmisor
-    paquetes = generar_trafico(args.paquetes, args.semilla)
+    paquetes = generar_trafico(cantidad_paquetes, semilla)
     for p in paquetes:
         transmisor.encolar(p, p["ip_destino"])
 
@@ -198,7 +187,12 @@ def ejecutar() -> None:
     print("-" * 62)
 
     # Auditoria: búsqueda binaria recursiva sobre ids concretos
-    objetivos = (1, len(paquetes) // 2, args.paquetes, args.paquetes + 99)
+    objetivos = (
+        1,
+        len(paquetes) // 2,
+        cantidad_paquetes,
+        cantidad_paquetes + 99,
+    )
     print("Auditoria con busqueda binaria recursiva:")
     for objetivo in objetivos:
         entrada = registro.buscar_binaria_recursiva(objetivo)
