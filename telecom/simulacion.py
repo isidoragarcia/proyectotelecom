@@ -7,8 +7,8 @@ main.py mediante ejecutar().
 
 from __future__ import annotations
 
-import argparse
 from collections import Counter
+from pathlib import Path
 
 import numpy as np
 
@@ -17,12 +17,15 @@ from telecom.enrutador import Enrutador
 from telecom.receptor import Receptor
 from telecom.registro import RegistroPaquetes
 from telecom.transmisor import Transmisor
+from telecom.visualizacion import grafico_espectro
+
+CARPETA_RESULTADOS = Path("resultados")
 
 # Parametros del escenario base (ajustables)
 ANCHO_BANDA_HZ = 8_000.0
 FRECUENCIA_MUESTREO_HZ = 20_000.0
 POTENCIA_TX_W = 1.0
-COEF_AMORTIGUACION = 0.005   # dB/m
+COEF_AMORTIGUACION = 0.005  # dB/m
 TEMPERATURA_K = 290.0
 UMBRAL_DETECCION_W = 1e-12
 DISTANCIA_M = 1_000.0
@@ -32,15 +35,24 @@ IP_TRANSMISOR = "10.0.1.10"
 MAC_RECEPTOR = "aa:bb:cc:00:03:14"
 
 
-def construir_enlace(distancia_m: float = DISTANCIA_M):
+def construir_enlace(distancia_m: float = DISTANCIA_M, semilla=None):
     """Construye la cadena física y la red de tres enrutadores en serie.
 
     Topología:  [TX] -- R1 -- R2 -- R3 -- [RX]
+
+    La semilla fija el ruido de los canales; con None cambia en cada
+    ejecución.
     """
-    transmisor = Transmisor("TX-01", POTENCIA_TX_W, ANCHO_BANDA_HZ,
-                            FRECUENCIA_MUESTREO_HZ)
-    receptor = Receptor("RX-01", ANCHO_BANDA_HZ, FRECUENCIA_MUESTREO_HZ,
-                        UMBRAL_DETECCION_W, MAC_RECEPTOR)
+    transmisor = Transmisor(
+        "TX-01", POTENCIA_TX_W, ANCHO_BANDA_HZ, FRECUENCIA_MUESTREO_HZ
+    )
+    receptor = Receptor(
+        "RX-01",
+        ANCHO_BANDA_HZ,
+        FRECUENCIA_MUESTREO_HZ,
+        UMBRAL_DETECCION_W,
+        MAC_RECEPTOR,
+    )
 
     r1 = Enrutador("R1", "10.0.1.1")
     r2 = Enrutador("R2", "10.0.2.1")
@@ -58,15 +70,43 @@ def construir_enlace(distancia_m: float = DISTANCIA_M):
     r3.agregar_ruta("10.0.3.0/24", "R3")
 
     # Canales fisicos entre cada par (con distancia del tramo)
-    tramo = distancia_m / 4.0   # son cuatro canales: TX-R1, R1-R2, R2-R3 y R3-RX
-    canal_tx_r1 = Canal("C-TX-R1", ANCHO_BANDA_HZ, COEF_AMORTIGUACION,
-                        TEMPERATURA_K, tramo)
-    canal_r1_r2 = Canal("C-R1-R2", ANCHO_BANDA_HZ, COEF_AMORTIGUACION,
-                        TEMPERATURA_K, tramo)
-    canal_r2_r3 = Canal("C-R2-R3", ANCHO_BANDA_HZ, COEF_AMORTIGUACION,
-                        TEMPERATURA_K, tramo)
-    canal_r3_rx = Canal("C-R3-RX", ANCHO_BANDA_HZ, COEF_AMORTIGUACION,
-                        TEMPERATURA_K, tramo)
+    # Son cuatro canales: TX-R1, R1-R2, R2-R3 y R3-RX
+    tramo = distancia_m / 4.0
+    # Un solo generador para el ruido de los 4 canales: si cada canal
+    # tuviera uno propio con la misma semilla, todos sumarían el mismo ruido
+    rng = np.random.default_rng(semilla)
+    canal_tx_r1 = Canal(
+        "C-TX-R1",
+        ANCHO_BANDA_HZ,
+        COEF_AMORTIGUACION,
+        TEMPERATURA_K,
+        tramo,
+        rng=rng,
+    )
+    canal_r1_r2 = Canal(
+        "C-R1-R2",
+        ANCHO_BANDA_HZ,
+        COEF_AMORTIGUACION,
+        TEMPERATURA_K,
+        tramo,
+        rng=rng,
+    )
+    canal_r2_r3 = Canal(
+        "C-R2-R3",
+        ANCHO_BANDA_HZ,
+        COEF_AMORTIGUACION,
+        TEMPERATURA_K,
+        tramo,
+        rng=rng,
+    )
+    canal_r3_rx = Canal(
+        "C-R3-RX",
+        ANCHO_BANDA_HZ,
+        COEF_AMORTIGUACION,
+        TEMPERATURA_K,
+        tramo,
+        rng=rng,
+    )
 
     # Conectar TX -> R1 y R3 -> RX (los enrutadores entre sí)
     transmisor.conectar(canal_tx_r1, r1)
@@ -80,45 +120,71 @@ def construir_enlace(distancia_m: float = DISTANCIA_M):
 def generar_trafico(cantidad: int, semilla: int):
     """Genera paquetes con ids crecientes y algunos defectuosos."""
     rng = np.random.default_rng(semilla)
-    tipos = rng.choice(["ok", "sin_ruta", "ttl", "mac"], size=cantidad,
-                       p=[0.85, 0.05, 0.05, 0.05])
+    tipos = rng.choice(
+        ["ok", "sin_ruta", "ttl", "mac"],
+        size=cantidad,
+        p=[0.85, 0.05, 0.05, 0.05],
+    )
     paquetes = []
     for i, tipo in enumerate(tipos, start=1):
         ip_destino = "10.0.9.7" if tipo == "sin_ruta" else IP_RECEPTOR
         mac = "de:ad:be:ef:00:00" if tipo == "mac" else MAC_RECEPTOR
         ttl = 2 if tipo == "ttl" else 16
-        paquetes.append({
-            "id": i, "ip_origen": IP_TRANSMISOR,
-            "ip_destino": ip_destino, "mac": mac,
-            "ttl": ttl, "carga": f"dato-{i}",
-        })
+        paquetes.append(
+            {
+                "id": i,
+                "ip_origen": IP_TRANSMISOR,
+                "ip_destino": ip_destino,
+                "mac": mac,
+                "ttl": ttl,
+                "carga": f"dato-{i}",
+            }
+        )
     return paquetes
 
 
-def ejecutar() -> None:
-    """Ejecuta la simulación completa y muestra el reporte por consola."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--distancia", type=float, default=DISTANCIA_M,
-                        help="Largo total del enlace [m] (defecto: 1000)")
-    parser.add_argument("--paquetes", type=int, default=500,
-                        help="Cantidad de paquetes a enviar (defecto: 500)")
-    parser.add_argument("--semilla", type=int, default=42,
-                        help="Semilla aleatoria para reproducibilidad")
-    args = parser.parse_args()
+def exportar_espectro(receptor, carpeta: Path = CARPETA_RESULTADOS):
+    """Calcula la FFT de la última señal que llegó al receptor y exporta su
+    espectro a PDF. Devuelve la ruta del PDF, o None si no llegó ninguna señal.
+    """
+    senal = receptor.ultima_senal
+    if senal is None:
+        return None
+    frecuencias, magnitud = receptor.calcular_espectro(
+        senal.muestras, senal.frecuencia_muestreo
+    )
+    carpeta.mkdir(parents=True, exist_ok=True)
+    ruta_pdf = carpeta / "espectro.pdf"
+    grafico_espectro(frecuencias, magnitud, ruta_pdf=ruta_pdf)
+    return ruta_pdf
 
-    transmisor, receptor, enrutadores = construir_enlace(args.distancia)
+
+def ejecutar(
+    distancia_m: float = DISTANCIA_M,
+    cantidad_paquetes: int = 500,
+    semilla: int = 42,
+) -> None:
+    """Ejecuta la simulación completa y muestra el reporte por consola.
+
+    Args:
+        distancia_m: largo total del enlace en metros.
+        cantidad_paquetes: cantidad de paquetes a enviar.
+        semilla: semilla aleatoria, para que los resultados se repitan.
+    """
+
+    transmisor, receptor, enrutadores = construir_enlace(distancia_m, semilla)
 
     print("=" * 62)
     print(" SIMULACION DE ENLACE DE TELECOMUNICACIONES (EL4203 - Op. C)")
     print("=" * 62)
-    print(f"Distancia total      : {args.distancia:,.0f} m")
-    print(f"Paquetes a enviar    : {args.paquetes}")
+    print(f"Distancia total      : {distancia_m:,.0f} m")
+    print(f"Paquetes a enviar    : {cantidad_paquetes}")
     print(f"Enrutadores          : {[e.id_componente for e in enrutadores]}")
     print(f"Receptor             : {receptor.id_componente}")
     print("-" * 62)
 
     # Los paquetes esperan en el buffer FIFO del transmisor
-    paquetes = generar_trafico(args.paquetes, args.semilla)
+    paquetes = generar_trafico(cantidad_paquetes, semilla)
     for p in paquetes:
         transmisor.encolar(p, p["ip_destino"])
 
@@ -128,19 +194,30 @@ def ejecutar() -> None:
     registro = RegistroPaquetes()
     while transmisor.pendientes() > 0:
         paquete, resultado = transmisor.despachar()
-        registro.registrar(paquete["id"], paquete["ip_destino"],
-                           resultado["recibida"], resultado["potencia"],
-                           resultado["motivo"])
+        registro.registrar(
+            paquete["id"],
+            paquete["ip_destino"],
+            resultado["recibida"],
+            resultado["potencia"],
+            resultado["motivo"],
+        )
 
     errores = registro.buscar_errores()
     print(f"Paquetes recibidos   : {len(paquetes) - len(errores)}")
     print(f"Paquetes con error   : {len(errores)}")
-    for motivo, cantidad in sorted(Counter(e["motivo"] for e in errores).items()):
+    for motivo, cantidad in sorted(
+        Counter(e["motivo"] for e in errores).items()
+    ):
         print(f"  {motivo:<28}: {cantidad}")
     print("-" * 62)
 
     # Auditoria: búsqueda binaria recursiva sobre ids concretos
-    objetivos = (1, len(paquetes) // 2, args.paquetes, args.paquetes + 99)
+    objetivos = (
+        1,
+        len(paquetes) // 2,
+        cantidad_paquetes,
+        cantidad_paquetes + 99,
+    )
     print("Auditoria con busqueda binaria recursiva:")
     for objetivo in objetivos:
         entrada = registro.buscar_binaria_recursiva(objetivo)
@@ -148,8 +225,19 @@ def ejecutar() -> None:
             print(f"  Paquete #{objetivo}: no existe en el registro")
         else:
             estado = "recibido" if entrada["recibida"] else entrada["motivo"]
-            print(f"  Paquete #{objetivo}: id={entrada['id']} "
-                  f"ip_destino={entrada['ip_destino']} estado={estado}")
+            print(
+                f"  Paquete #{objetivo}: id={entrada['id']} "
+                f"ip_destino={entrada['ip_destino']} estado={estado}"
+            )
+
+    print("-" * 62)
+
+    # Análisis espectral (FFT) de la señal que llegó al receptor
+    ruta_pdf = exportar_espectro(receptor)
+    if ruta_pdf is None:
+        print("Espectro              : no llegó ninguna señal al receptor")
+    else:
+        print(f"Espectro exportado    : {ruta_pdf}")
 
     print("-" * 62)
     print("Simulación finalizada correctamente.")

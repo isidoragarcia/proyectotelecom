@@ -1,6 +1,6 @@
 """Benchmark empírico: búsqueda secuencial O(n) vs binaria O(log n).
 
-Genera una tabla por consola 
+Genera una tabla por consola
 
 """
 
@@ -43,8 +43,12 @@ def graficar(filas: list) -> None:
     ns = [f[0] for f in filas]
     plt.figure(figsize=(7, 4.5))
     plt.loglog(ns, [f[1] for f in filas], "o-", label="Secuencial $O(n)$")
-    plt.loglog(ns, [f[2] for f in filas], "s-", label="Binaria iterativa $O(\\log n)$")
-    plt.loglog(ns, [f[3] for f in filas], "^-", label="Binaria recursiva $O(\\log n)$")
+    plt.loglog(
+        ns, [f[2] for f in filas], "s-", label="Binaria iterativa $O(\\log n)$"
+    )
+    plt.loglog(
+        ns, [f[3] for f in filas], "^-", label="Binaria recursiva $O(\\log n)$"
+    )
     plt.xlabel("Cantidad de entradas $n$")
     plt.ylabel("Tiempo de búsqueda [s]")
     plt.grid(True, which="both", linestyle="--", alpha=0.6)
@@ -54,14 +58,18 @@ def graficar(filas: list) -> None:
     salida.parent.mkdir(exist_ok=True)
     plt.savefig(salida, format="pdf", bbox_inches="tight")
     print(f"\nGráfico exportado: {salida}")
-    print("Caption sugerido: Comparación empírica del costo de búsqueda "
-          "secuencial vs binaria en el registro de paquetes (escala log-log).")
+    print(
+        "Caption sugerido: Comparación empírica del costo de búsqueda "
+        "secuencial vs binaria en el registro de paquetes (escala log-log)."
+    )
 
 
 def main() -> None:
     filas = []
-    print(f"{'n':>10} | {'secuencial [us]':>16} | "
-          f"{'binaria [us]':>13} | {'recursiva [us]':>14}")
+    print(
+        f"{'n':>10} | {'secuencial [us]':>16} | "
+        f"{'binaria [us]':>13} | {'recursiva [us]':>14}"
+    )
     print("-" * 62)
     for n in TAMANOS:
         reg = construir_registro(n)
@@ -70,8 +78,10 @@ def main() -> None:
         t_bin = medir(reg.buscar_binaria, objetivo)
         t_rec = medir(reg.buscar_binaria_recursiva, objetivo)
         filas.append((n, t_seq, t_bin, t_rec))
-        print(f"{n:>10,} | {t_seq*1e6:>16.2f} | "
-              f"{t_bin*1e6:>13.2f} | {t_rec*1e6:>14.2f}")
+        print(
+            f"{n:>10,} | {t_seq*1e6:>16.2f} | "
+            f"{t_bin*1e6:>13.2f} | {t_rec*1e6:>14.2f}"
+        )
 
     graficar(filas)
 

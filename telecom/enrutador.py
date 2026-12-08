@@ -19,20 +19,18 @@ class Enrutador(ComponenteEnlace):
         # Tabla hash privada: IP de un host conectado directo -> objeto Canal
         self.__hosts = {}
 
-    
     # Acceso controlado al estado privado (encapsulamiento)
-    
+
     def obtener_canal(self, vecino_id: str):
         """Devuelve el canal hacia un vecino, o None si no esta conectado."""
         return self.__canales.get(vecino_id)
 
     def registrar_canal(self, vecino_id: str, canal) -> None:
-        """Registra un canal hacia un vecino (uso interno entre enrutadores)."""
+        """Registra un canal hacia un vecino (uso entre enrutadores)."""
         self.__canales[vecino_id] = canal
 
-    
     # Tabla de rutas (Hash)
-    
+
     def agregar_ruta(self, destino: str, camino) -> bool:
         """Registra el siguiente salto hacia `destino`.
 
@@ -50,7 +48,9 @@ class Enrutador(ComponenteEnlace):
         # Si el siguiente salto es este mismo enrutador, la red es local
         # (entrega directa al host) y no es un bucle
         es_entrega_local = siguiente == self.id_componente and len(saltos) == 2
-        if not es_entrega_local and self.id_componente in saltos[1:]:  # evita bucles
+        if (
+            not es_entrega_local and self.id_componente in saltos[1:]
+        ):  # evita bucles
             return False
         if destino not in self.__tabla_ip:
             self.__tabla_ip[destino] = siguiente  # SIGUIENTE SALTO directo
@@ -76,35 +76,44 @@ class Enrutador(ComponenteEnlace):
         prefijo = self.__prefijo_red(ip_destino)
         if prefijo in self.__tabla_ip:
             return self.__tabla_ip[prefijo]
-        raise KeyError(f"{self.id_componente} no tiene ruta hacia {ip_destino}")
+        raise KeyError(
+            f"{self.id_componente} no tiene ruta hacia {ip_destino}"
+        )
 
-    
     # Topologia y procesamiento
-    
+
     def conectar(self, otro, canal):
         """Conecta este enrutador con `otro` a traves de `canal`."""
         canal.unir(self, otro)
         self.__canales[otro.id_componente] = canal
-        if hasattr(otro, 'registrar_canal'):
+        if hasattr(otro, "registrar_canal"):
             otro.registrar_canal(self.id_componente, canal)
-        self.agregar_ruta(otro.id_componente,
-                          [self.id_componente, otro.id_componente])
+        self.agregar_ruta(
+            otro.id_componente, [self.id_componente, otro.id_componente]
+        )
 
     def conectar_host(self, host, canal, ip_host: str) -> None:
-        """Conecta un equipo final (por ejemplo el receptor) a este enrutador."""
+        """Conecta un equipo final (por ejemplo, el receptor)."""
         canal.unir(self, host)
         self.__hosts[ip_host] = canal
 
     @staticmethod
     def __descartar(senal, motivo: str) -> dict:
         """Resultado de un paquete que no llego al receptor."""
-        return {"recibida": False, "motivo": motivo,
-                "potencia": senal.potencia, "snr_db": None}
+        return {
+            "recibida": False,
+            "motivo": motivo,
+            "potencia": senal.potencia,
+            "snr_db": None,
+        }
 
     def procesar(self, senal, ip_destino):
         """Procesa una senal: la entrega si es local o la reenvía."""
         if ip_destino == self.id_componente:
-            print(f"{self.id_componente}: la senal llego, potencia {senal.potencia}")
+            print(
+                f"{self.id_componente}: la senal llego, "
+                f"potencia {senal.potencia}"
+            )
             return senal
 
         # Cada enrutador descuenta un salto; con TTL 0 el paquete se descarta
