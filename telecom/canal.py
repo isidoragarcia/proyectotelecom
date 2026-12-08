@@ -1,5 +1,6 @@
 from telecom.componente import ComponenteEnlace
 
+import numpy as np
 CONSTANTE_BOLTZMANN = 1.380649e-23  # [J/K]
 
 
@@ -48,3 +49,16 @@ class Canal(ComponenteEnlace):
         self.__aplicar_atenuacion(senal)
         self.__aplicar_ruido_termico(senal)
         return hacia.procesar(senal, ip_destino)
+
+    def __aplicar_atenuacion(self, senal):
+        perdida_db = self.__coeficiente_amortiguacion * self.__distancia
+        ganancia = 10 ** (-perdida_db / 10)
+        senal.potencia *= ganancia
+        senal.ruido *= ganancia
+        senal.muestras = senal.muestras * np.sqrt(ganancia)      # NUEVO: multiplica todo el arreglo
+
+    def __aplicar_ruido_termico(self, senal):
+        potencia_ruido = CONSTANTE_BOLTZMANN * self.__temperatura * self.__ancho_banda
+        senal.ruido += potencia_ruido
+        ruido = np.random.normal(0.0, np.sqrt(potencia_ruido), senal.muestras.size)
+        senal.muestras = senal.muestras + ruido                   # NUEVO: suma todo el arreglo

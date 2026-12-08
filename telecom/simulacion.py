@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from pathlib import Path
 
 import numpy as np
 
@@ -17,6 +18,9 @@ from telecom.enrutador import Enrutador
 from telecom.receptor import Receptor
 from telecom.registro import RegistroPaquetes
 from telecom.transmisor import Transmisor
+from telecom.visualizacion import grafico_espectro
+
+CARPETA_RESULTADOS = Path("resultados")
 
 # Parametros del escenario base (ajustables)
 ANCHO_BANDA_HZ = 8_000.0
@@ -111,6 +115,21 @@ def generar_trafico(cantidad: int, semilla: int):
     return paquetes
 
 
+def exportar_espectro(receptor, carpeta: Path = CARPETA_RESULTADOS):
+    """Calcula la FFT de la última señal que llegó al receptor y exporta su
+    espectro a PDF. Devuelve la ruta del PDF, o None si no llegó ninguna señal."""
+    senal = receptor.ultima_senal
+    if senal is None:
+        return None
+    frecuencias, magnitud = receptor.calcular_espectro(
+        senal.muestras, senal.frecuencia_muestreo
+    )
+    carpeta.mkdir(parents=True, exist_ok=True)
+    ruta_pdf = carpeta / "espectro.pdf"
+    grafico_espectro(frecuencias, magnitud, ruta_pdf=ruta_pdf)
+    return ruta_pdf
+
+
 def ejecutar() -> None:
     """Ejecuta la simulación completa y muestra el reporte por consola."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -184,6 +203,15 @@ def ejecutar() -> None:
                 f"  Paquete #{objetivo}: id={entrada['id']} "
                 f"ip_destino={entrada['ip_destino']} estado={estado}"
             )
+
+    print("-" * 62)
+
+    # Análisis espectral (FFT) de la señal que llegó al receptor
+    ruta_pdf = exportar_espectro(receptor)
+    if ruta_pdf is None:
+        print("Espectro              : no llegó ninguna señal al receptor")
+    else:
+        print(f"Espectro exportado    : {ruta_pdf}")
 
     print("-" * 62)
     print("Simulación finalizada correctamente.")
