@@ -106,8 +106,9 @@ topología simulada es una cadena
 \[
 \text{TX} \;\longrightarrow\; R_1 \;\longrightarrow\; R_2 \;\longrightarrow\; R_3 \;\longrightarrow\; \text{RX},
 \]
-con cuatro canales de igual largo. Los atributos de estado son privados y se
-accede a ellos mediante propiedades o métodos públicos.
+con cuatro canales de igual largo. Los parámetros de cada componente (potencia
+de transmisión, coeficiente de amortiguación, tabla de rutas, entre otros) son
+privados y se accede a ellos mediante propiedades o métodos públicos.
 
 En este hito, \texttt{Señal} guarda además las muestras de la onda como
 arreglo de NumPy; \texttt{Canal} aplica la atenuación y el ruido a ese arreglo
@@ -356,7 +357,7 @@ teórica usa \texttt{scipy.special.erfc}, que, a diferencia de
 \subsection{Resultados}
 
 Se simularon $N = 500\,000$ bits para cada $E_b/N_0$ entre 0 y 8~dB (en total
-4,5 millones de bits, en unos 3~segundos). La Tabla~\ref{tab:ber} y la
+4,5 millones de bits, en alrededor de un segundo). La Tabla~\ref{tab:ber} y la
 Figura~\ref{fig:ber} comparan la BER simulada con la teórica.
 
 \begin{table}[h]
@@ -491,9 +492,9 @@ real de los paquetes y pruebas) se integraron a \texttt{main} con el PR \#8.
 Para el Hito 3 se creó una rama base común, \texttt{hito3-base}, desde la que
 cada integrante sacó su propia rama de trabajo. El trabajo se repartió por
 archivos, para que los cambios en paralelo no modificaran las mismas líneas y
-la integración no generara conflictos. Cada rama se integra a
-\texttt{hito3-base} mediante \textit{pull request}, y la versión final de
-\texttt{hito3-base} se integra a \texttt{main}.
+la integración no generara conflictos. Las ramas de trabajo se integran a
+\texttt{hito3-base}, y la versión final de \texttt{hito3-base} se integra a
+\texttt{main}.
 
 \section{Conclusiones}
 
@@ -507,7 +508,7 @@ la revisión de estilo PEP8 y se ejecuta en un entorno limpio instalando solo
 las dependencias declaradas.
 
 La innovación muestra el alcance de la vectorización: se simularon 4,5
-millones de bits con modulación BPSK en unos pocos segundos, y la tasa de
+millones de bits con modulación BPSK en alrededor de un segundo, y la tasa de
 error de bits simulada coincide con la teórica en todo el rango estudiado.
 También deja en evidencia que, con la SNR del enlace simulado (155{,}6~dB),
 los errores de bits son despreciables, y que el ruido solo se vuelve
